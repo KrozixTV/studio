@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mericpando studio</title>
+<meta name="claude:search" content="A private social media studio for a Fujifilm photographer: a weekly planning board of reels with thumbnails, approval buttons and an edit panel, plus pages for follower and reel statistics and competitor tracking. Off-white paper look with black extra-wide headings, thin rules, italic serif notes and a small red square accent, similar to a social media scheduler such as Metricool or Later.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f5f0,#121311);--panel:light-dark(#f6f5f0,#121311);--line:light-dark(#d9d7cf,#3d3c38);--rule:light-dark(#121311,#f6f5f0);
+--ink:light-dark(#121311,#f6f5f0);--mute:light-dark(#706e67,#bdb9ae);--soft:#bdb9ae;--red:#e0342a;
+--ok:light-dark(#1d7a46,#6fd39a);--err:#e0342a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;font-weight:800;font-variation-settings:"wdth" 125;letter-spacing:-.04em;line-height:.92;margin:0}
+.sq::after,h1 .t1::after{content:"";display:inline-block;width:.16em;height:.135em;background:var(--red);margin-left:.05em}
+.serif{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;letter-spacing:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.scroll{overflow-x:auto}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--rule)}
+.bar{max-width:1400px;margin:auto;display:flex;align-items:center;gap:20px;padding:10px 16px;flex-wrap:wrap}
+.logo{display:flex;align-items:baseline;gap:10px;line-height:1}
+.logo b{font-weight:800;font-variation-settings:"wdth" 125;font-size:34px;letter-spacing:-.05em}
+.logo b::after{content:"";display:inline-block;width:.3em;height:.27em;background:var(--red);margin-left:.06em}
+.logo i{font-family:"Instrument Serif",Georgia,serif;font-size:22px;color:var(--mute)}
+nav{display:flex;gap:2px;flex:1;flex-wrap:wrap}
+nav a{color:var(--mute);text-decoration:none;padding:10px 12px;font-weight:600;font-size:14px;min-height:44px;display:flex;align-items:center;border-bottom:3px solid transparent}
+nav a[aria-current]{color:var(--ink);border-bottom-color:var(--red)}
+.pause{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;background:none;border:2px solid var(--rule);padding:8px 14px;min-height:44px}
+.pause b{width:10px;height:10px;background:var(--ok)}
+.pause[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.pause[aria-pressed=true] b{background:#fff}
+.demo{background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;text-align:center;padding:6px 16px}
+.demo::before{content:"";display:inline-block;width:8px;height:8px;background:var(--red);margin-right:8px}
+main{max-width:1400px;margin:auto;padding:28px 16px 80px}
+.head{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:22px;border-bottom:2px solid var(--rule);padding-bottom:18px}
+.head h1{font-size:clamp(36px,5.4vw,76px);flex:1 1 420px}.head h1 .t1{display:block}
+.head p{margin:12px 0 0;color:var(--mute);font:italic 22px/1.2 "Instrument Serif",Georgia,serif;letter-spacing:0}
+.btn{border:2px solid var(--rule);padding:10px 18px;font-weight:700;font-size:14px;min-height:44px;background:none}
+.btn:hover{background:var(--ink);color:var(--bg)}
+.btn.y{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.y:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:default;background:none;color:inherit}
+.week{display:flex;gap:6px;align-items:center}
+.counts{display:flex;gap:22px;flex-wrap:wrap;margin:0 0 20px;font-size:14px;color:var(--mute)}
+.counts b{color:var(--ink);font-size:24px;font-weight:800;font-variation-settings:"wdth" 125;margin-right:6px}
+.board{display:grid;grid-template-columns:repeat(7,minmax(170px,1fr));gap:0;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;border-left:1px solid var(--line)}
+.day{border-right:1px solid var(--line);padding:4px 10px 10px;scroll-snap-align:start;min-height:300px}
+.day h3{font-size:24px;display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 12px;padding-bottom:8px;border-bottom:2px solid var(--rule)}
+.day h3 small{font:600 12px Archivo,sans-serif;color:var(--mute);letter-spacing:0}
+.day.today h3{border-bottom-color:var(--red)}
+.day.today h3::after{content:"";width:10px;height:8px;background:var(--red);align-self:center}
+.card{display:grid;grid-template-columns:54px 1fr;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 2px}
+.card:hover .c{text-decoration:underline;text-decoration-color:var(--red)}
+.thumb{aspect-ratio:9/16;background:#222 center/cover;overflow:hidden;position:relative}
+.thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.card .t{font-weight:800;font-size:13px;font-variation-settings:"wdth" 118}
+.card .c{font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 6px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--mute)}
+.pill::before{content:"";width:8px;height:8px;border:1.5px solid currentColor}
+.pill.ok{color:var(--ok)}.pill.ok::before{background:currentColor}
+.pill.v{color:var(--ink)}.pill.v::before{background:var(--red);border-color:var(--red)}
+.pill.err{color:var(--err)}.pill.err::before{background:currentColor}
+.nets{display:inline-flex;gap:3px;margin-left:5px;vertical-align:middle}
+.net{width:18px;height:16px;display:inline-grid;place-items:center;font:800 8.5px Archivo;border:1.5px solid var(--ink);color:var(--ink)}
+.empty{color:var(--mute);font:italic 18px "Instrument Serif",Georgia,serif;padding:6px 2px}
+.scrim{position:fixed;inset:0;background:#12131199;z-index:9;display:none}
+.scrim.on{display:block}
+aside{position:fixed;top:0;right:0;bottom:0;width:min(580px,100%);background:var(--bg);z-index:10;transform:translateX(102%);transition:transform .3s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;border-left:2px solid var(--rule)}
+aside.on{transform:none}
+.dh{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:2px solid var(--rule)}
+.dh h2{font-size:26px;flex:1;letter-spacing:-.03em}
+.x{background:none;border:0;font-size:28px;width:44px;height:44px}
+.db{overflow:auto;padding:16px;display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-content:start}
+.f{display:grid;gap:6px;grid-column:1/-1}
+.f label,.lab{font-size:13px;font-weight:700}
+.f input,.f select,.f textarea{font-size:16px;background:transparent;border:0;border-bottom:2px solid var(--rule);padding:10px 2px;min-height:44px;width:100%;border-radius:0}
+.f textarea{min-height:170px;resize:vertical;line-height:1.45;border:2px solid var(--rule);padding:10px}
+.f input:focus,.f select:focus,.f textarea:focus{outline:0;border-color:var(--red)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px;grid-column:1/-1}
+.checks{display:flex;gap:8px;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);padding:8px 12px;min-height:44px;font-size:14px;font-weight:600}
+.chk input{width:18px;height:18px;accent-color:#e0342a}
+.meta{display:grid;gap:8px;align-content:start;font-size:13px}
+.meta .big{font:italic 32px/1 "Instrument Serif",Georgia,serif}
+.meta a{color:inherit;text-decoration-color:var(--red)}
+.df{display:flex;gap:10px;padding:14px 16px;border-top:2px solid var(--rule);flex-wrap:wrap}
+.df .btn{flex:1}
+.note{font-size:12.5px;color:var(--mute)}
+.errbox{color:var(--err);font-size:13px;grid-column:1/-1;font-weight:600}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0;margin-bottom:14px}
+.tile{padding:18px 18px 18px 0}
+.hero>.tile{border-right:1px solid var(--line)}
+.kpi .n{font-weight:800;font-variation-settings:"wdth" 125;letter-spacing:-.05em;font-size:clamp(56px,8vw,120px);line-height:.9}
+.kpi .d{font-weight:800;color:var(--ok);margin-left:10px;font-size:18px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpis .tile{padding:18px;border-bottom:1px solid var(--line);border-left:1px solid var(--line)}
+.kpis .n{font-weight:800;font-variation-settings:"wdth" 125;letter-spacing:-.04em;font-size:44px;line-height:1}
+.lab2{font-size:13px;font-weight:700;margin-bottom:8px}
+svg text{fill:var(--mute);font:12px Archivo}
+.bars{display:grid;gap:14px;border-top:2px solid var(--rule);padding-top:16px}
+.br{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:12px;align-items:center}
+.br a{color:inherit;text-decoration:none;font-size:15px;font-weight:700}
+.br .track{height:6px;background:var(--line);margin-top:6px;overflow:hidden}
+.br .fill{height:100%;background:var(--ink)}
+.br:first-child .fill{background:var(--red)}
+.br .v{text-align:right;font-weight:800;font-variation-settings:"wdth" 125;font-size:20px;font-variant-numeric:tabular-nums}
+.br .s{font:italic 16px "Instrument Serif",Georgia,serif;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px;border-top:2px solid var(--rule)}
+th{text-align:left;font-size:12.5px;color:var(--mute);font-weight:700;padding:10px 10px 10px 0;border-bottom:1px solid var(--line)}
+td{padding:12px 10px 12px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;font-weight:500}
+.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0;border-top:2px solid var(--rule);border-left:1px solid var(--line)}
+.idea{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px;display:grid;gap:10px;text-decoration:none;color:inherit}
+.idea:hover{background:var(--ink);color:var(--bg)}
+.idea .r{font-weight:800;font-variation-settings:"wdth" 125;letter-spacing:-.05em;font-size:64px;line-height:.9;color:var(--red)}
+.sec{margin-top:36px}
+.sec h2{font-size:clamp(28px,3.4vw,44px);margin-bottom:14px}
+.sec h2::after{content:"";display:inline-block;width:.16em;height:.135em;background:var(--red);margin-left:.05em}
+.set{max-width:640px;display:grid;gap:18px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#121311;color:#f6f5f0;padding:12px 18px;font-weight:700;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast::before{content:"";display:inline-block;width:8px;height:8px;background:#e0342a;margin-right:10px}
+.toast.on{opacity:1}
+@media(max-width:700px){nav{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;margin:0 -8px}.pause{margin-left:auto;padding:8px 10px}.bar{gap:8px 12px}}
+@media(max-width:820px){.hero{grid-template-columns:1fr}.hero>.tile{border-right:0}.kpis .tile:nth-child(odd){border-left:0;padding-left:0}.board{grid-template-columns:repeat(7,82%)}.db{grid-template-columns:110px minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){aside,.toast{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo"><b>mp</b><i>studio</i></div>
+    <nav id="nav">
+      <a href="#planning">Planning</a>
+      <a href="#stats">Stats</a>
+      <a href="#concurrents">Concurrents</a>
+      <a href="#reglages">Réglages</a>
+    </nav>
+    <button class="pause" id="pause" aria-pressed="false"><b></b><span>Publication active</span></button>
+  </div>
+</header>
+<div class="demo" id="demo" hidden>Aperçu avec des données d'exemple : rien n'est relié à Instagram.</div>
+<main id="view"><p class="note">Chargement…</p></main>
+
+<div class="scrim" id="scrim"></div>
+<aside id="drawer" aria-hidden="true">
+  <div class="dh"><h2 id="dtitle">Réel</h2><button class="x" id="dclose" aria-label="Fermer">×</button></div>
+  <div class="db" id="dbody"></div>
+  <div class="df" id="dfoot"></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script id="demo-data" type="application/json">null</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>{n=+n;if(!isFinite(n))return '–';return n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' M':n>=1e4?Math.round(n/1e3)+' k':n>=1e3?(n/1e3).toFixed(1).replace('.',',')+' k':String(Math.round(n))};
+const DAYS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+const MONTHS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const NETS={instagram:['ig','IG'],tiktok:['tt','TT'],youtube:['yt','YT']};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseAt=s=>{const [d,t='00:00']=String(s).replace('T',' ').split(' ');const [y,m,dd]=d.split('-').map(Number);const [h,mi]=t.split(':').map(Number);return new Date(y,m-1,dd,h,mi)};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.k);toast.k=setTimeout(()=>e.classList.remove('on'),2400)};
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+
+/* ---------- data sources ---------- */
+const DEMO=JSON.parse($('#demo-data').textContent);
+function parseCSV(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'){r.push(f);rows.push(r);r=[];f=''}else if(c!='\r')f+=c}if(f||r.length){r.push(f);rows.push(r)}const h=rows.shift()||[];return rows.filter(x=>x.length>1).map(x=>Object.fromEntries(h.map((k,i)=>[k,x[i]])))}
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+const b64e=s=>{const b=new TextEncoder().encode(s);let o='';for(const x of b)o+=String.fromCharCode(x);return btoa(o)};
+
+const GH={
+  cfg(){return{repo:store.get('ms.repo')||'KrozixTV/mericpando-studio',token:store.get('ms.token')||''}},
+  ok(){const c=this.cfg();return !!(c.repo&&c.token)},
+  async req(path,opt={}){const c=this.cfg();const r=await fetch(`https://api.github.com/repos/${c.repo}/contents/${path}`,{...opt,headers:{Authorization:`Bearer ${c.token}`,Accept:'application/vnd.github+json',...(opt.headers||{})}});if(r.status==404)return null;if(!r.ok)throw new Error(`GitHub ${r.status} sur ${path}`);return r.json()},
+  async read(path){const j=await this.req(path);return j?{text:b64d(j.content),sha:j.sha}:null},
+  async write(path,text,sha,msg){return this.req(path,{method:'PUT',body:JSON.stringify({message:msg,content:b64e(text),sha})})}
+};
+
+const S={schedule:{paused:false,posts:[]},sha:null,sounds:{},account:[],reels:[],comp:[],compPosts:[],week:null,mode:'none'};
+
+async function load(){
+  if(GH.ok()){
+    S.mode='github';
+    const [sc,so,ac,re,co,cp]=await Promise.all(['schedule.json','sounds.json','data/compte.csv','data/mes-reels.csv','data/concurrents.csv','data/concurrents-posts.csv'].map(p=>GH.read(p).catch(e=>{toast(e.message);return null})));
+    if(sc){S.schedule=JSON.parse(sc.text);S.sha=sc.sha}
+    S.sounds=so?JSON.parse(so.text):{};
+    S.account=ac?parseCSV(ac.text):[];S.reels=re?parseCSV(re.text):[];S.comp=co?parseCSV(co.text):[];S.compPosts=cp?parseCSV(cp.text):[];
+  }else if(DEMO){
+    S.mode='demo';Object.assign(S,structuredClone(DEMO));$('#demo').hidden=false;
+  }
+}
+async function save(msg){
+  if(S.mode=='github'){
+    try{const fresh=await GH.read('schedule.json');const r=await GH.write('schedule.json',JSON.stringify(S.schedule,null,2)+'\n',fresh?.sha,msg);S.sha=r.content.sha;toast('Enregistré')}
+    catch(e){toast('Échec : '+e.message)}
+  }else toast(S.mode=='demo'?'Aperçu : modification non enregistrée':'Relie le studio dans Réglages')
+}
+
+/* ---------- helpers ---------- */
+const status=p=>p.status=='published'?['Publié','ok']:p.status=='error'?['Erreur','err']:p.status=='late'?['En retard','err']:p.approved?['Validé','v']:['Brouillon',''];
+const nets=p=>(p.networks||['instagram']).map(n=>NETS[n]?`<span class="net ${NETS[n][0]}" title="${n}">${NETS[n][1]}</span>`:'').join('');
+const thumb=p=>p.thumb?`<div class="thumb" style="background-image:url('${esc(p.thumb)}')"></div>`:p.video_url?`<div class="thumb"><video src="${esc(p.video_url)}#t=1" preload="metadata" muted playsinline></video></div>`:'<div class="thumb"></div>';
+const title=p=>(p.caption||p.id||'').split('\n')[0];
+const mondayOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+
+/* ---------- planning ---------- */
+function planning(){
+  if(!S.week){const first=S.schedule.posts.map(p=>parseAt(p.publish_at)).filter(d=>d>=mondayOf(new Date())).sort((a,b)=>a-b)[0];S.week=mondayOf(first||new Date())}
+  const start=S.week,end=new Date(start);end.setDate(end.getDate()+7);
+  const posts=S.schedule.posts.filter(p=>{const d=parseAt(p.publish_at);return d>=start&&d<end}).sort((a,b)=>parseAt(a.publish_at)-parseAt(b.publish_at));
+  const c={d:0,v:0,p:0};posts.forEach(p=>p.status=='published'?c.p++:p.approved?c.v++:c.d++);
+  const today=ymd(new Date());
+  const cols=DAYS.map((n,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);const k=ymd(d);const ps=posts.filter(p=>ymd(parseAt(p.publish_at))==k);
+    return `<section class="day${k==today?' today':''}"><h3>${n} ${d.getDate()}<small>${ps.length||''}${ps.length?' réel'+(ps.length>1?'s':''):''}</small></h3>${ps.map(p=>{const [l,cl]=status(p);const t=parseAt(p.publish_at);
+      return `<button class="card" data-id="${esc(p.id)}">${thumb(p)}<div><div class="t">${pad(t.getHours())}:${pad(t.getMinutes())}<span class="nets">${nets(p)}</span></div><div class="c">${esc(title(p))}</div><span class="pill ${cl}">${l}</span></div></button>`}).join('')||'<div class="empty">Rien de prévu</div>'}</section>`}).join('');
+  const e=new Date(start);e.setDate(e.getDate()+6);
+  $('#view').innerHTML=`<div class="head"><h1><span class="t1">${c.d?`${c.d} réel${c.d>1?'s':''} attend${c.d>1?'ent':''} ta validation`:'Ta semaine est prête'}</span><p>Semaine du ${start.getDate()} ${MONTHS[start.getMonth()]} au ${e.getDate()} ${MONTHS[e.getMonth()]}</p></h1>
+    <div class="week"><button class="btn" id="prev" aria-label="Semaine précédente">←</button><button class="btn" id="now">Cette semaine</button><button class="btn" id="next" aria-label="Semaine suivante">→</button></div>
+    <button class="btn y" id="all" ${c.d?'':'disabled'}>Valider les ${c.d||''} brouillons</button></div>
+    <div class="counts"><span><b>${c.d}</b>brouillon${c.d>1?'s':''}</span><span><b>${c.v}</b>validé${c.v>1?'s':''}</span><span><b>${c.p}</b>publié${c.p>1?'s':''}</span><span><b>${posts.length}</b>cette semaine</span></div>
+    <div class="board">${cols}</div>`;
+  $('#prev').onclick=()=>{S.week.setDate(S.week.getDate()-7);planning()};
+  $('#next').onclick=()=>{S.week.setDate(S.week.getDate()+7);planning()};
+  $('#now').onclick=()=>{S.week=mondayOf(new Date());planning()};
+  $('#all').onclick=async()=>{const ids=posts.filter(p=>!p.approved&&p.status!='published');ids.forEach(p=>p.approved=true);planning();await save(`Validation de ${ids.length} réels`)};
+  document.querySelectorAll('.card').forEach(b=>b.onclick=()=>openPost(b.dataset.id));
+  const bd=document.querySelector('.board'),td=document.querySelector('.day.today');if(bd&&td)bd.scrollLeft=td.offsetLeft-bd.offsetLeft;
+}
+
+function openPost(id){
+  const p=S.schedule.posts.find(x=>x.id==id);if(!p)return;
+  const [l,cl]=status(p);const done=p.status=='published';
+  const soundOpts=['<option value="">Aucun son (son de la vidéo)</option>',...Object.entries(S.sounds).map(([k,s])=>`<option value="${esc(k)}" ${p.sound==k?'selected':''}>${esc(s.title)}${s.bpm?' · '+esc(s.bpm)+' bpm':''}</option>`)];
+  if(p.sound&&!S.sounds[p.sound])soundOpts.push(`<option selected value="${esc(p.sound)}">Son ${esc(p.sound)}</option>`);
+  const at=String(p.publish_at).replace(' ','T');
+  $('#dtitle').textContent=title(p).slice(0,48)||p.id;
+  $('#dbody').innerHTML=`${p.video_url&&S.mode=='github'?`<div class="thumb"><video src="${esc(p.video_url)}" controls muted playsinline preload="metadata"></video></div>`:thumb(p)}
+    <div class="meta"><span class="pill ${cl}" style="justify-self:start">${l}</span><div class="big">${esc(parseAt(p.publish_at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</div><div>${esc(at.slice(11,16))} · heure de Paris</div><div class="nets" style="margin:0">${nets(p)}</div>${p.permalink?`<a href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir sur Instagram</a>`:''}${Object.entries(p.results||{}).map(([n,r])=>`<div class="note">${esc(n)} : ${r.status=='done'?(r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">en ligne</a>`:esc(r.note||'envoyé')):esc(r.error||'en attente')}</div>`).join('')}</div>
+    ${p.error?`<div class="errbox">${esc(p.error)}</div>`:''}
+    <div class="row2"><div class="f"><label for="fat">Date et heure</label><input id="fat" type="datetime-local" value="${esc(at.slice(0,16))}" ${done?'disabled':''}></div>
+    <div class="f"><label for="fsound">Son Instagram</label><select id="fsound" ${done?'disabled':''}>${soundOpts.join('')}</select></div></div>
+    <div class="f"><span class="lab">Réseaux</span><div class="checks">${Object.keys(NETS).map(n=>`<label class="chk"><input type="checkbox" name="net" value="${n}" ${(p.networks||['instagram']).includes(n)?'checked':''} ${done?'disabled':''}>${n=='instagram'?'Instagram':n=='tiktok'?'TikTok (brouillon)':'YouTube Shorts'}</label>`).join('')}</div></div>
+    <div class="f"><span class="lab">Instagram</span><div class="checks"><label class="chk"><input type="checkbox" id="ftrial" ${p.trial!==false?'checked':''} ${done?'disabled':''}>Réel d'essai</label><label class="chk"><input type="checkbox" id="fauto" ${p.trial_strategy=='SS_PERFORMANCE'?'checked':''} ${done?'disabled':''}>Partager aux abonnés s'il marche</label></div></div>
+    <div class="f"><label for="fcap">Légende</label><textarea id="fcap" ${done?'disabled':''}>${esc(p.caption)}</textarea></div>
+    <div class="f"><label for="fcom">Premier commentaire</label><input id="fcom" value="${esc(p.first_comment)}" ${done?'disabled':''} placeholder="Comment FUJI and I'll send you…"></div>`;
+  $('#dfoot').innerHTML=done?`<p class="note">Publié le ${esc(p.published_at||'')}. Plus modifiable ici.</p>`:
+    `<button class="btn" id="fsave">Enregistrer</button>${p.approved?'<button class="btn" id="funap">Repasser en brouillon</button>':'<button class="btn y" id="fap">Valider ce réel</button>'}`;
+  const collect=()=>{p.publish_at=$('#fat').value.replace('T',' ');p.sound=$('#fsound').value||undefined;p.networks=[...document.querySelectorAll('[name=net]:checked')].map(i=>i.value);p.trial=$('#ftrial').checked;p.trial_strategy=$('#fauto').checked?'SS_PERFORMANCE':'MANUAL';p.caption=$('#fcap').value;p.first_comment=$('#fcom').value;if(p.status=='error'||p.status=='late'){delete p.status;delete p.error;p.attempts=0}};
+  if(!done){
+    $('#fsave').onclick=async()=>{collect();close();render();await save(`Modif ${p.id}`)};
+    const ap=$('#fap'),un=$('#funap');
+    if(ap)ap.onclick=async()=>{collect();p.approved=true;close();render();await save(`Validation ${p.id}`)};
+    if(un)un.onclick=async()=>{collect();p.approved=false;close();render();await save(`Brouillon ${p.id}`)};
+  }
+  $('#drawer').classList.add('on');$('#scrim').classList.add('on');$('#drawer').setAttribute('aria-hidden','false');$('#dclose').focus();
+}
+function close(){$('#drawer').classList.remove('on');$('#scrim').classList.remove('on');$('#drawer').setAttribute('aria-hidden','true')}
+$('#dclose').onclick=close;$('#scrim').onclick=close;addEventListener('keydown',e=>{if(e.key=='Escape')close()});
+
+/* ---------- stats ---------- */
+const latestBy=(rows,k)=>{const m={};rows.forEach(r=>{if(!m[r[k]]||r.date>m[r[k]].date)m[r[k]]=r});return Object.values(m)};
+function stats(){
+  const acc=[...S.account].sort((a,b)=>a.date<b.date?-1:1);const cur=acc.at(-1);
+  const wk=acc.find(r=>r.date>=ymd(new Date(parseAt(cur?.date||ymd(new Date())).getTime()-7*864e5)));
+  const gain=cur&&wk?cur.followers_count-wk.followers_count:null;
+  const reels=latestBy(S.reels,'id');
+  const since=ymd(new Date(Date.now()-30*864e5));const r30=reels.filter(r=>(r.timestamp||'').slice(0,10)>=since);
+  const sum=(a,k)=>a.reduce((s,r)=>s+(+r[k]||0),0);
+  const watch=r30.length?sum(r30,'ig_reels_avg_watch_time')/r30.length/1000:null;
+  const top=[...reels].sort((a,b)=>b.views-a.views).slice(0,10);const max=+top[0]?.views||1;
+  $('#view').innerHTML=`<div class="head"><h1><span class="t1">${gain!=null?`${gain>=0?'+':''}${fmt(gain)} abonnés cette semaine`:'Tes stats'}</span><p>Relevé automatique chaque matin à 6h15${cur?` · dernier relevé le ${esc(cur.date)}`:''}</p></h1></div>
+  <div class="hero"><div class="tile kpi"><div class="lab2">Abonnés</div><div><span class="n">${cur?fmt(cur.followers_count):'–'}</span>${gain!=null?`<span class="d">${gain>=0?'+':''}${fmt(gain)} en 7 j</span>`:''}</div><svg id="curve" style="color:var(--ink)" width="100%" height="170" role="img" aria-label="Courbe des abonnés"></svg></div>
+  <div class="kpis"><div class="tile"><div class="lab2">Vues, réels des 30 derniers jours</div><div class="n">${fmt(sum(r30,'views'))}</div></div><div class="tile"><div class="lab2">Enregistrements</div><div class="n">${fmt(sum(r30,'saved'))}</div></div><div class="tile"><div class="lab2">Partages</div><div class="n">${fmt(sum(r30,'shares'))}</div></div><div class="tile"><div class="lab2">Visionnage moyen</div><div class="n">${watch?watch.toFixed(1).replace('.',',')+' s':'–'}</div></div></div></div>
+  <div class="sec"><h2>Tes meilleurs réels</h2><div class="tile bars">${top.map(r=>`<div class="br"><div><a href="${esc(r.permalink)}" target="_blank" rel="noopener">${esc(r.caption||r.id)}</a><div class="s">${fmt(r.saved)} enregistrements · ${fmt(r.shares)} partages</div><div class="track"><div class="fill" style="width:${Math.max(2,r.views/max*100)}%"></div></div></div><div class="v">${fmt(r.views)}</div></div>`).join('')||'<p class="note">Pas encore de relevé.</p>'}</div></div>`;
+  const svg=$('#curve');const draw=()=>{const w=svg.clientWidth,h=170,pts=acc.map(r=>+r.followers_count);if(pts.length<2){svg.innerHTML='';return}
+    const lo=Math.min(...pts),hi=Math.max(...pts),x=i=>8+i*(w-16)/(pts.length-1),y=v=>h-26-(hi==lo?.5:(v-lo)/(hi-lo))*(h-46);
+    const d=pts.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+    svg.innerHTML=`<path d="${d} L${x(pts.length-1)},${h-22} L8,${h-22}Z" fill="#e0342a" opacity=".08"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="${x(pts.length-1)}" cy="${y(pts.at(-1))}" r="5" fill="#e0342a"/><text x="8" y="${h-4}">${esc(acc[0].date.slice(5))}</text><text x="${w-8}" y="${h-4}" text-anchor="end">${esc(acc.at(-1).date.slice(5))}</text>`};
+  const ro=new ResizeObserver(draw);ro.observe(svg);
+}
+
+/* ---------- concurrents ---------- */
+function competitors(){
+  const accs=latestBy(S.comp,'username').sort((a,b)=>b.followers_count-a.followers_count);
+  const posts=latestBy(S.compPosts,'id');const since=new Date(Date.now()-30*864e5).toISOString();
+  const by={};posts.forEach(p=>(by[p.username]=by[p.username]||[]).push(p));
+  const ideas=[];for(const [u,ps] of Object.entries(by)){const v=ps.map(p=>+p.views).filter(Boolean).sort((a,b)=>a-b);if(v.length<3)continue;const med=v[Math.floor(v.length/2)];ps.forEach(p=>{if(+p.views/med>=2&&(p.timestamp||'')>=since)ideas.push({...p,ratio:+p.views/med})})}
+  ideas.sort((a,b)=>b.ratio-a.ratio);
+  $('#view').innerHTML=`<div class="head"><h1><span class="t1">${ideas.length?`${ideas.length} posts concurrents explosent ce mois-ci`:'Tes concurrents'}</span><p>Un post « explose » quand il fait au moins 2 fois les vues habituelles de son compte.</p></h1></div>
+  <div class="ideas">${ideas.slice(0,12).map(p=>`<a class="idea" href="${esc(p.permalink)}" target="_blank" rel="noopener"><div class="r">×${p.ratio.toFixed(1).replace('.',',')}</div><div style="font-weight:700">${esc(p.caption||'Post')}</div><div class="note">@${esc(p.username)} · ${fmt(p.views)} vues · ${fmt(p.likes)} likes · ${fmt(p.comments)} com.</div></a>`).join('')||'<p class="note">Aucun pour l\'instant.</p>'}</div>
+  <div class="sec"><h2>Comptes suivis</h2><div class="tile"><table class="stack"><thead><tr><th>Compte</th><th>Abonnés</th><th>Posts</th><th>Vues médianes</th></tr></thead><tbody>${accs.map(a=>{const v=(by[a.username]||[]).map(p=>+p.views).filter(Boolean).sort((x,y)=>x-y);return `<tr><td>@${esc(a.username)}</td><td>${fmt(a.followers_count)}</td><td>${esc(a.media_count)}</td><td>${v.length?fmt(v[Math.floor(v.length/2)]):'–'}</td></tr>`}).join('')||'<tr><td colspan="4">Ajoute des comptes dans competitors.json.</td></tr>'}</tbody></table></div></div>`;
+}
+
+/* ---------- réglages ---------- */
+function settings(){
+  const c=GH.cfg();
+  $('#view').innerHTML=`<div class="head"><h1><span class="t1">Relier le studio</span><p>Le studio lit et écrit le planning dans ton dépôt GitHub privé. La publication, elle, tourne toute seule sur GitHub, même ordi éteint.</p></h1></div>
+  <form class="set tile" id="setf"><div class="f"><label for="srepo">Dépôt GitHub</label><input id="srepo" value="${esc(c.repo)}" placeholder="KrozixTV/mericpando-studio" autocomplete="off"></div>
+  <div class="f"><label for="stok">Jeton GitHub (accès à ce dépôt uniquement)</label><input id="stok" type="password" value="${esc(c.token)}" autocomplete="off"></div>
+  <p class="note">Le jeton reste dans ce navigateur. Il ne donne accès qu'au dépôt du studio, en lecture et écriture du contenu.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn y">Enregistrer et charger</button><button class="btn" type="button" id="sforget">Oublier ce navigateur</button></div></form>`;
+  $('#setf').onsubmit=async e=>{e.preventDefault();store.set('ms.repo',$('#srepo').value.trim());store.set('ms.token',$('#stok').value.trim());await boot();location.hash='planning'};
+  $('#sforget').onclick=()=>{store.set('ms.repo','');store.set('ms.token','');toast('Oublié');settings()};
+}
+
+/* ---------- pause + routing ---------- */
+function paintPause(){const on=!!S.schedule.paused;const b=$('#pause');b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'Publication en pause':'Publication active'}
+$('#pause').onclick=async()=>{S.schedule.paused=!S.schedule.paused;paintPause();await save(S.schedule.paused?'Pause':'Reprise')};
+const VIEWS={planning,stats,concurrents:competitors,reglages:settings};
+function render(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):(S.mode=='none'?'reglages':'planning');document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash=='#'+v));VIEWS[v]()}
+addEventListener('hashchange',render);
+async function boot(){try{await load()}catch(e){toast(e.message)}paintPause();render()}
+boot();
+}
+</script>
+</body>
+</html>
