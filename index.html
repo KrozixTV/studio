@@ -189,6 +189,7 @@ td{padding:12px 10px 12px 0;border-bottom:1px solid var(--line);font-variant-num
 .one .card{grid-template-columns:120px 1fr;padding:12px 2px}
 .one .card .c{-webkit-line-clamp:5;font-size:14px}
 .one .card .t{font-size:18px}
+.snd{font-size:11.5px;color:var(--mute);margin:-2px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vw{font-size:12px;font-weight:700;margin-left:8px;color:var(--ink)}
 .pill.chg{color:var(--red)}.pill.chg::before{border-style:dashed;border-color:var(--red)}
 .reqs{display:grid;gap:8px;grid-column:1/-1}
@@ -360,7 +361,7 @@ const latestBy=(rows,k)=>{const m={};rows.forEach(r=>{if(!m[r[k]]||r.date>m[r[k]
 const statsOf=p=>{const id=p.media_id||p.results?.instagram?.id;return id?S.reelIdx?.[id]:null};
 function indexReels(){S.reelIdx={};latestBy(S.reels,'id').forEach(r=>S.reelIdx[r.id]=r)}
 function card(p){const [l,cl]=status(p);const t=parseAt(p.publish_at);const st=statsOf(p);
-  return `<button class="card" data-id="${esc(p.id)}">${thumb(p)}<div><div class="t">${hm(t)}<span class="nets">${nets(p)}</span>${st?`<span class="vw">${fmt(st.views)} vues</span>`:''}</div><div class="c">${esc(title(p))}</div><span class="pill ${cl}">${l}</span>${p.poll?.length?' <span class="pill">Sondage</span>':''}</div></button>`}
+  return `<button class="card" data-id="${esc(p.id)}">${thumb(p)}<div><div class="t">${hm(t)}<span class="nets">${nets(p)}</span>${st?`<span class="vw">${fmt(st.views)} vues</span>`:''}</div><div class="c">${esc(title(p))}</div>${p.sound?`<div class="snd">♪ ${esc(S.sounds[p.sound]?.title||Object.values(S.sounds).find(x=>String(x.id)==String(p.sound))?.title||'Son '+p.sound)}</div>`:''}<span class="pill ${cl}">${l}</span>${p.poll?.length?' <span class="pill">Sondage</span>':''}</div></button>`}
 
 /* ---------- planning ---------- */
 const VIEWMODES=[['liste','Liste'],['jours','Colonnes'],['grille','Grille'],['jour','Jour par jour']];
@@ -412,6 +413,8 @@ async function publishSoon(ids){
   toast(r=='ok'?'Publication lancée : en ligne d\'ici 2 à 5 min':r=='forbidden'?'Validé. Il partira au prochain passage du robot (donne au jeton la permission Actions pour qu\'il parte tout de suite)':'Validé. Il partira au prochain passage du robot');
 }
 
+const audioId=v=>v?(S.sounds[v]?String(S.sounds[v].id):/^\d+$/.test(v)?v:''):'';
+const audioUrl=id=>`https://www.instagram.com/reels/audio/${id}/`;
 const QUICK=['Changer le son','Accroche plus forte','Raccourcir','Couper plus serré sur le beat','Autre plan d\'ouverture','Revoir le texte à l\'écran','Revoir la légende'];
 function openPost(id){
   const p=S.schedule.posts.find(x=>x.id==id);if(!p)return;
@@ -431,7 +434,7 @@ function openPost(id){
       <button class="btn" id="fsendreq" type="button">Envoyer la demande</button>
       <span class="note">Le réel repasse en brouillon : il ne partira pas tant que tu ne l'as pas revalidé.</span></div>
     <div class="row2"><div class="f"><label for="fat">Date et heure</label><input id="fat" type="datetime-local" value="${esc(at.slice(0,16))}" ${dis}></div>
-    <div class="f"><label for="fsound">Son Instagram</label><select id="fsound" ${dis}>${soundOpts.join('')}</select></div></div>
+    <div class="f"><label for="fsound">Son Instagram</label><select id="fsound" ${dis}>${soundOpts.join('')}</select><a class="btn" id="flisten" target="_blank" rel="noopener" style="text-align:center;text-decoration:none${audioId(p.sound)?'':';display:none'}" href="${audioId(p.sound)?audioUrl(audioId(p.sound)):'#'}">♪ Écouter ce son</a><span class="note">S'ouvre dans Instagram, sur la page du son. Volume prévu : musique ${esc(p.audio_volume??100)} %, vidéo ${esc(p.video_volume??0)} %.</span></div></div>
     <div class="f"><span class="lab">Réseaux</span><div class="checks">${Object.keys(NETS).map(n=>`<label class="chk"><input type="checkbox" name="net" value="${n}" ${(p.networks||['instagram']).includes(n)?'checked':''} ${dis}>${n=='instagram'?'Instagram':n=='tiktok'?'TikTok (brouillon)':'YouTube Shorts'}</label>`).join('')}</div></div>
     <div class="f"><span class="lab">Instagram</span><div class="checks"><label class="chk"><input type="checkbox" id="ftrial" ${p.trial!==false?'checked':''} ${dis}>Réel d'essai</label><label class="chk"><input type="checkbox" id="fauto" ${p.trial_strategy=='SS_PERFORMANCE'?'checked':''} ${dis}>Partager aux abonnés s'il marche</label></div></div>
     <div class="f"><label for="fcap">Légende</label><textarea id="fcap" ${dis}>${esc(p.caption)}</textarea></div>
@@ -443,6 +446,7 @@ function openPost(id){
   $('#dfoot').innerHTML=done?`<p class="note">Publié le ${esc(p.published_at||'')}. Plus modifiable ici.</p>`:
     `<button class="btn" id="fsave">Enregistrer</button>${p.approved&&!openReqs(p).length?'<button class="btn" id="funap">Repasser en brouillon</button>':'<button class="btn y" id="fap">Valider ce réel</button>'}`;
   if($('#fbig'))$('#fbig').onclick=()=>{$$('#dbody video').forEach(v=>v.pause());const lb=document.createElement('div');lb.className='lb';lb.innerHTML=`<video src="${esc(p.video_url)}" controls autoplay playsinline></video><button class="x" aria-label="Fermer">×</button>`;const shut=()=>{lb.querySelector('video').pause();lb.parentNode&&lb.parentNode.removeChild(lb);removeEventListener('keydown',k,true)};const k=e=>{if(e.key=='Escape'){e.stopPropagation();shut()}};lb.onclick=e=>{if(e.target==lb||e.target.classList.contains('x'))shut()};addEventListener('keydown',k,true);document.body.append(lb)};
+  $('#fsound').onchange=()=>{const id=audioId($('#fsound').value),a=$('#flisten');a.style.display=id?'':'none';if(id)a.href=audioUrl(id)};
   $$('.chip').forEach(b=>b.onclick=()=>{const t=$('#freq');t.value=(t.value?t.value.replace(/\s*$/,'. '):'')+b.dataset.q;t.focus()});
   $('#fsendreq').onclick=async()=>{const text=$('#freq').value.trim();if(!text){$('#freq').focus();return}
     const req={text,at:nowParis(),status:'open'};const f=done?{}:{approved:false};
