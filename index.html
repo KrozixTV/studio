@@ -69,6 +69,9 @@ main{max-width:1400px;margin:auto;padding:28px 16px 80px}
 .card:hover .c{text-decoration:underline;text-decoration-color:var(--red)}
 .thumb{aspect-ratio:9/16;background:#222 center/cover;overflow:hidden;position:relative}
 .thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.thumb video:fullscreen,.thumb video:-webkit-full-screen{object-fit:contain;background:#000}
+video:fullscreen{object-fit:contain!important}video:-webkit-full-screen{object-fit:contain!important}
+
 .card .t{font-weight:800;font-size:13px;font-variation-settings:"wdth" 118}
 .card .c{font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 6px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--mute)}
@@ -182,6 +185,7 @@ td{padding:12px 10px 12px 0;border-bottom:1px solid var(--line);font-variant-num
 .gt i{position:absolute;top:3px;right:3px;width:9px;height:9px;border:1.5px solid #f6f5f0;background:#12131199}
 .gt.p i{background:#3fbf78;border-color:#3fbf78}.gt.v i{background:#e0342a;border-color:#e0342a}.gt.e .thumb{border-color:var(--red)}.gt.c .thumb{border-color:var(--red);border-style:dashed}
 .db{grid-auto-rows:max-content}.db>.thumb{align-self:start;aspect-ratio:auto}.db>.thumb video{aspect-ratio:9/16;height:auto}
+.lb{position:fixed;inset:0;z-index:40;background:#000e;display:grid;place-items:center;padding:16px}.lb video{max-width:100%;height:calc(100vh - 32px);aspect-ratio:9/16;object-fit:contain;background:#000}.lb .x{position:absolute;top:10px;right:10px;color:#fff}
 .one .card{grid-template-columns:120px 1fr;padding:12px 2px}
 .one .card .c{-webkit-line-clamp:5;font-size:14px}
 .one .card .t{font-size:18px}
@@ -416,7 +420,7 @@ function openPost(id){
   const at=String(p.publish_at).replace(' ','T');const poll=p.poll||[];const dis=done?'disabled':'';
   $('#dtitle').textContent=title(p).slice(0,48)||p.id;
   $('#dbody').innerHTML=`${p.video_url&&S.mode=='github'?`<div class="thumb"><video src="${esc(p.video_url)}" controls muted playsinline preload="metadata"></video></div>`:thumb(p)}
-    <div class="meta"><span class="pill ${cl}" style="justify-self:start">${l}</span><div class="big">${esc(parseAt(p.publish_at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</div><div>${esc(at.slice(11,16))} · heure de Paris</div><div class="nets" style="margin:0">${nets(p)}</div>${p.permalink?`<a href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir sur Instagram</a>`:''}${st?`<div class="note"><b>${fmt(st.views)}</b> vues · ${fmt(st.saved)} enreg. · ${fmt(st.shares)} partages${+st.reels_skip_rate?` · skip ${esc(Math.round(+st.reels_skip_rate))} %`:''}</div>`:''}${Object.entries(p.results||{}).map(([n,r])=>`<div class="note">${esc(n)} : ${r.status=='done'?(r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">en ligne</a>`:esc(r.note||'envoyé')):esc(r.error||'en attente')}</div>`).join('')}</div>
+    <div class="meta"><span class="pill ${cl}" style="justify-self:start">${l}</span><div class="big">${esc(parseAt(p.publish_at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</div><div>${esc(at.slice(11,16))} · heure de Paris</div><div class="nets" style="margin:0">${nets(p)}</div>${p.video_url?'<button class="btn" id="fbig" type="button" style="justify-self:start">Voir en grand</button>':''}${p.permalink?`<a href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir sur Instagram</a>`:''}${st?`<div class="note"><b>${fmt(st.views)}</b> vues · ${fmt(st.saved)} enreg. · ${fmt(st.shares)} partages${+st.reels_skip_rate?` · skip ${esc(Math.round(+st.reels_skip_rate))} %`:''}</div>`:''}${Object.entries(p.results||{}).map(([n,r])=>`<div class="note">${esc(n)} : ${r.status=='done'?(r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">en ligne</a>`:esc(r.note||'envoyé')):esc(r.error||'en attente')}</div>`).join('')}</div>
     ${p.error?`<div class="errbox">${esc(p.error)}</div>`:''}${p.addon_error?`<div class="errbox">Sondage refusé par Instagram, le réel est parti sans : ${esc(p.addon_error)}</div>`:''}
     <div class="f"><span class="lab">Demander une modif à Claude</span>
       ${(p.changes||[]).length?`<div class="reqs">${p.changes.map(c=>`<div class="req${c.status=='done'?' done':''}">${esc(c.text)}<small>${esc(c.at)} · ${c.status=='done'?'fait'+(c.reply?' : '+esc(c.reply):''):'en attente'}</small></div>`).join('')}</div>`:''}
@@ -437,6 +441,7 @@ function openPost(id){
       <span class="note">Affiché sous la légende, 2 à 4 choix de 25 caractères max. Si Instagram le refuse pour ce réel, il part quand même, sans sondage.</span></details>`;
   $('#dfoot').innerHTML=done?`<p class="note">Publié le ${esc(p.published_at||'')}. Plus modifiable ici.</p>`:
     `<button class="btn" id="fsave">Enregistrer</button>${p.approved&&!openReqs(p).length?'<button class="btn" id="funap">Repasser en brouillon</button>':'<button class="btn y" id="fap">Valider ce réel</button>'}`;
+  if($('#fbig'))$('#fbig').onclick=()=>{$$('#dbody video').forEach(v=>v.pause());const lb=document.createElement('div');lb.className='lb';lb.innerHTML=`<video src="${esc(p.video_url)}" controls autoplay playsinline></video><button class="x" aria-label="Fermer">×</button>`;const shut=()=>{lb.querySelector('video').pause();lb.parentNode&&lb.parentNode.removeChild(lb);removeEventListener('keydown',k,true)};const k=e=>{if(e.key=='Escape'){e.stopPropagation();shut()}};lb.onclick=e=>{if(e.target==lb||e.target.classList.contains('x'))shut()};addEventListener('keydown',k,true);document.body.append(lb)};
   $$('.chip').forEach(b=>b.onclick=()=>{const t=$('#freq');t.value=(t.value?t.value.replace(/\s*$/,'. '):'')+b.dataset.q;t.focus()});
   $('#fsendreq').onclick=async()=>{const text=$('#freq').value.trim();if(!text){$('#freq').focus();return}
     const req={text,at:nowParis(),status:'open'};const f=done?{}:{approved:false};
