@@ -436,7 +436,7 @@ function openPost(id){
   const at=String(p.publish_at).replace(' ','T');const poll=p.poll||[];const dis=done?'disabled':'';
   $('#dtitle').textContent=title(p).slice(0,48)||p.id;
   $('#dbody').innerHTML=`${p.video_url&&S.mode=='github'?`<div class="thumb"><video src="${esc(p.video_url)}" controls muted playsinline preload="metadata"></video></div>`:thumb(p)}
-    <div class="meta"><span class="pill ${cl}" style="justify-self:start">${l}</span><div class="big">${esc(parseAt(p.publish_at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</div><div>${esc(at.slice(11,16))} · heure de Paris</div><div class="nets" style="margin:0">${nets(p)}</div>${p.video_url?'<button class="btn" id="fbig" type="button" style="justify-self:start">Voir en grand</button>':''}${p.permalink?`<a href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir sur Instagram</a>`:''}${st?`<div class="note"><b>${fmt(st.views)}</b> vues · ${fmt(st.saved)} enreg. · ${fmt(st.shares)} partages${+st.reels_skip_rate?` · skip ${esc(Math.round(+st.reels_skip_rate))} %`:''}</div>`:''}${Object.entries(p.results||{}).map(([n,r])=>`<div class="note">${esc(n)} : ${r.status=='done'?(r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">en ligne</a>`:esc(r.note||'envoyé')):esc(r.error||'en attente')}</div>`).join('')}</div>
+    <div class="meta"><span class="pill ${cl}" style="justify-self:start">${l}</span><div class="big">${esc(parseAt(p.publish_at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</div><div>${esc(at.slice(11,16))} · heure de Paris</div><div class="nets" style="margin:0">${nets(p)}</div>${p.video_url?'<button class="btn" id="fbig" type="button" style="justify-self:start">Voir en grand</button>':''}${p.permalink?`<a href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir sur Instagram</a>`:''}${p.results?.tiktok?.status=='done'?'<a href="https://www.tiktok.com/" target="_blank" rel="noopener">Ouvrir TikTok (brouillon à finir)</a>':''}${p.results?.youtube?.id?`<a href="https://studio.youtube.com/video/${esc(p.results.youtube.id)}/edit" target="_blank" rel="noopener">Ouvrir dans YouTube Studio</a>`:''}${st?`<div class="note"><b>${fmt(st.views)}</b> vues · ${fmt(st.saved)} enreg. · ${fmt(st.shares)} partages${+st.reels_skip_rate?` · skip ${esc(Math.round(+st.reels_skip_rate))} %`:''}</div>`:''}${Object.entries(p.results||{}).map(([n,r])=>`<div class="note">${esc(n)} : ${r.status=='done'?(r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">en ligne</a>`:esc(r.note||'envoyé')):esc(r.error||'en attente')}</div>`).join('')}</div>
     ${p.error?`<div class="errbox">${esc(p.error)}</div>`:''}${p.addon_error?`<div class="errbox">Sondage refusé par Instagram, le réel est parti sans : ${esc(p.addon_error)}</div>`:''}
     <div class="f"><span class="lab">Demander une modif à Claude</span>
       ${(p.changes||[]).length?`<div class="reqs">${p.changes.map(c=>`<div class="req${c.status=='done'?' done':''}">${esc(c.text)}<small>${esc(c.at)} · ${c.status=='done'?'fait'+(c.reply?' : '+esc(c.reply):''):'en attente'}</small></div>`).join('')}</div>`:''}
@@ -568,6 +568,7 @@ function settings(){
   const c=GH.cfg();const t=store.get('ms.theme')||'auto';
   $('#view').innerHTML=`<div class="head"><h1><span class="t1">Réglages</span><p>Le studio lit et écrit le planning dans ton dépôt GitHub privé. La publication, elle, tourne toute seule, même ordi éteint.</p></h1></div>
   <div class="set tile"><div class="f"><span class="lab">Thème</span><div class="seg" style="margin:0">${Object.entries(THEME_L).map(([k,l])=>`<button type="button" data-th="${k}" aria-pressed="${t==k}">${l}${k=='auto'?' (comme le téléphone)':''}</button>`).join('')}</div></div></div>
+  <div class="set tile sec"><div class="f" id="notif"><span class="lab">Notifications</span></div></div>
   <form class="set tile sec" id="setf" method="post" action="#planning">
   <div class="f"><span class="lab">1. Créer ton jeton (une seule fois, valable 1 an)</span>
   <a class="btn y" id="newtok" href="https://github.com/settings/personal-access-tokens/new?name=mp%20studio&description=Studio%20mericpando%20%28planning%29&expires_in=366&contents=write&actions=write" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Créer mon jeton sur GitHub</a>
@@ -577,8 +578,51 @@ function settings(){
   <p class="note">Quand ton iPhone propose d'enregistrer le mot de passe, accepte : la prochaine fois, il le remplira tout seul avec Face ID (il est aussi dans Réglages &gt; Mots de passe). Le jeton ne quitte pas ton appareil, il sert seulement à parler à ton dépôt.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn y" type="submit">3. Enregistrer et charger</button><button class="btn" type="button" id="sforget">Oublier cet appareil</button></div></form>`;
   $$('[data-th]').forEach(b=>b.onclick=()=>{store.set('ms.theme',b.dataset.th);applyTheme();settings()});
+  notifUI();
   $('#setf').onsubmit=async e=>{e.preventDefault();store.set('ms.repo',$('#srepo').value.trim());store.set('ms.token',$('#stok').value.trim());keepStorage();await boot();if(S.authFailed){toast('Ce jeton ne marche pas : vérifie qu\'il a accès à mericpando-studio');location.hash='reglages';settings();return}location.hash='planning'};
   $('#sforget').onclick=()=>{store.set('ms.repo','');store.set('ms.token','');toast('Oublié');settings()};
+}
+
+/* ---------- notifications (Web Push, studio sur l'écran d'accueil) ---------- */
+const VAPID='BJditQ29apLjU4tu3fiEfKRgKXfQsJcwCol0UfkWCT676OqmNVCjZX--VgiDGJBoLGVHBTOAcM3jwRT-iFH39HE';
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol=='https:';
+const b64u=k=>{const b=atob((k+'='.repeat((4-k.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function notifUI(){
+  const el=$('#notif');if(!el)return;const lab='<span class="lab">Notifications</span>';
+  if(!standalone()){el.innerHTML=lab+'<p class="note">Pour recevoir une notification à chaque reel publié, ajoute d\'abord le studio à ton écran d\'accueil (Safari : bouton Partager, puis « Sur l\'écran d\'accueil »), ouvre-le depuis l\'icône et reviens ici.</p>';return}
+  if(!pushOk()){el.innerHTML=lab+'<p class="note">Cet appareil ne gère pas les notifications du studio (il faut iOS 16.4 ou plus récent).</p>';return}
+  let sub=null;try{sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription()}catch{}
+  const on=Notification.permission=='granted'&&sub;
+  el.innerHTML=lab+(Notification.permission=='denied'?'<p class="note">Notifications refusées pour le studio. Réactive-les dans Réglages &gt; Notifications &gt; mp. studio, puis reviens ici.</p>':
+    `<p class="note">${on?'Activées sur cet appareil : tu reçois une notification à chaque reel publié ou à vérifier.':'Reçois une notification à chaque reel publié ou à vérifier, avec le lien vers le reel.'}</p><button class="btn ${on?'':'y'}" type="button" id="nact">${on?'Réenregistrer cet appareil':'Activer les notifications'}</button>`);
+  if($('#nact'))$('#nact').onclick=enablePush;
+}
+async function enablePush(){
+  const b=$('#nact');if(b)b.disabled=true;
+  try{
+    if(S.mode!='github'){toast('Relie d\'abord le studio à GitHub (plus bas)');return}
+    if(await Notification.requestPermission()!='granted'){toast('Notifications non autorisées');return}
+    const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+    const j=sub.toJSON();
+    for(let i=0;i<3;i++){
+      try{const f=await GH.read('push.json');const cfg=f?JSON.parse(f.text):{};const l=cfg.subscriptions=cfg.subscriptions||[];
+        if(l.some(x=>x&&x.endpoint==j.endpoint)){toast('Notifications déjà activées sur cet appareil');break}
+        l.push(j);await GH.write('push.json',JSON.stringify(cfg,null,2)+'\n',f?.sha,'Notifications : nouvel appareil');toast('Notifications activées');break}
+      catch(e){if(e.status!=409&&e.status!=422||i==2)throw e}
+    }
+  }catch(e){toast('Échec : '+(e.message||e))}
+  finally{notifUI()}
+}
+/* Lien #reel=<id> (depuis une notification) : ouvre la fiche du reel par-dessus le planning. */
+function goReel(h){
+  const m=String(h||'').match(/^#reel=(.+)$/);if(!m||S.mode=='none')return false;
+  let id=m[1];try{id=decodeURIComponent(id)}catch{}
+  history.replaceState(null,'','#planning');render();
+  if(S.schedule.posts.some(x=>x.id==id))openPost(id);else toast('Reel introuvable dans le planning');
+  return true;
 }
 
 /* ---------- pause + navigation ---------- */
@@ -587,7 +631,7 @@ $('#pause').onclick=async()=>{const v=!S.schedule.paused;paintPause();await comm
 $('#reload').onclick=async()=>{$('#reload').disabled=true;await refresh();$('#reload').disabled=false};
 const VIEWS={planning,stats,concurrents:competitors,reglages:settings};
 function render(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):(S.mode=='none'?'reglages':'planning');$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash=='#'+v));VIEWS[v]()}
-addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{if(goReel(location.hash))return;close();render();scrollTo(0,0)});
 
 /* ---------- tirer vers le bas pour recharger ---------- */
 {
@@ -606,7 +650,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=D
   if(away>10*60e3&&S.mode!='none'&&location.hash!='#planning'){close();history.replaceState(null,'','#planning');S.week=null;S.day=null}
   refresh(true)});
 
-async function boot(){try{await load()}catch(e){toast(e.message)}paintPause();if(S.authFailed&&location.hash!='#reglages'){history.replaceState(null,'','#reglages');toast('Jeton refusé ou expiré : recrée-le ici')}render();freshStats();checkUpdate()}
+async function boot(){try{await load()}catch(e){toast(e.message)}paintPause();if(S.authFailed&&location.hash!='#reglages'){history.replaceState(null,'','#reglages');toast('Jeton refusé ou expiré : recrée-le ici')}render();if(REEL0){const h=REEL0;REEL0='';goReel(h)}freshStats();checkUpdate()}
 /* Demande au navigateur de ne pas effacer le jeton (iOS vide le stockage des sites peu ouverts). */
 function keepStorage(){try{navigator.storage?.persist?.()}catch{}}
 keepStorage();
@@ -618,9 +662,15 @@ async function freshStats(){
   if(await GH.dispatch('stats.yml')=='ok'){toast('Relevé des stats lancé : tire vers le bas dans 5 min');setTimeout(()=>refresh(true),6*60e3)}
 }
 if(location.search)history.replaceState(null,'',location.pathname+location.hash);
-/* À l'ouverture : toujours sur le planning. */
+/* À l'ouverture : toujours sur le planning (sauf lien vers un reel, ouvert une fois chargé). */
+let REEL0=location.hash.startsWith('#reel=')?location.hash:'';
 if(GH.ok()&&location.hash!='#planning')history.replaceState(null,'','#planning');
-if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister())).catch(()=>{});
+/* Service worker : notifications seulement, sans cache. Clic sur une notification avec le studio déjà ouvert : on recharge et on ouvre le reel. */
+if('serviceWorker' in navigator&&location.protocol=='https:'){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',async e=>{if(e.data?.type!='open')return;let h='';try{h=new URL(e.data.url).hash}catch{}
+    hiddenAt=0;await refresh(true);if(!goReel(h)&&h)location.hash=h});
+}
 boot();
 }
 </script>
