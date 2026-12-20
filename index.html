@@ -312,7 +312,7 @@ const GH={
   cfg(){return{repo:store.get('ms.repo')||'KrozixTV/mericpando-studio',token:store.get('ms.token')||''}},
   ok(){const c=this.cfg();return !!(c.repo&&c.token)},
   async api(path,opt={}){const c=this.cfg();const r=await fetch(`https://api.github.com/repos/${c.repo}/${path}`,{cache:'no-store',...opt,headers:{Authorization:`Bearer ${c.token}`,Accept:'application/vnd.github+json',...(opt.headers||{})}});return r},
-  async req(path,opt={}){const r=await this.api(`contents/${path}`,opt);if(r.status==404)return null;if(!r.ok){const e=new Error(`GitHub ${r.status} sur ${path}`);e.status=r.status;throw e}return r.json()},
+  async req(path,opt={}){const r=await this.api(`contents/${path}`,opt);if(r.status==404)return null;if(r.status==401||r.status==403&&path=='schedule.json')S.authFailed=true;if(!r.ok){const e=new Error(`GitHub ${r.status} sur ${path}`);e.status=r.status;throw e}return r.json()},
   async read(path){const j=await this.req(path);return j?{text:b64d(j.content),sha:j.sha}:null},
   async write(path,text,sha,msg){return this.req(path,{method:'PUT',body:JSON.stringify({message:msg,content:b64e(text),sha})})},
   async dispatch(wf){const r=await this.api(`actions/workflows/${wf}/dispatches`,{method:'POST',body:JSON.stringify({ref:'main'})});return r.status==204?'ok':r.status==403||r.status==404?'forbidden':'error'}
@@ -321,6 +321,7 @@ const GH={
 const S={schedule:{paused:false,posts:[]},sounds:{},account:[],reels:[],comp:[],compPosts:[],week:null,day:null,mode:'none',loadedAt:0};
 
 async function load(){
+  S.authFailed=false;
   if(GH.ok()){
     S.mode='github';
     const [sc,so,ac,re,co,cp]=await Promise.all(['schedule.json','sounds.json','data/compte.csv','data/mes-reels.csv','data/concurrents.csv','data/concurrents-posts.csv'].map(p=>GH.read(p).catch(e=>{toast(e.message);return null})));
@@ -551,12 +552,16 @@ function settings(){
   const c=GH.cfg();const t=store.get('ms.theme')||'auto';
   $('#view').innerHTML=`<div class="head"><h1><span class="t1">Réglages</span><p>Le studio lit et écrit le planning dans ton dépôt GitHub privé. La publication, elle, tourne toute seule, même ordi éteint.</p></h1></div>
   <div class="set tile"><div class="f"><span class="lab">Thème</span><div class="seg" style="margin:0">${Object.entries(THEME_L).map(([k,l])=>`<button type="button" data-th="${k}" aria-pressed="${t==k}">${l}${k=='auto'?' (comme le téléphone)':''}</button>`).join('')}</div></div></div>
-  <form class="set tile sec" id="setf"><div class="f"><label for="srepo">Dépôt GitHub</label><input id="srepo" value="${esc(c.repo)}" placeholder="KrozixTV/mericpando-studio" autocomplete="off"></div>
-  <div class="f"><label for="stok">Jeton GitHub (accès à ce dépôt uniquement)</label><input id="stok" type="password" value="${esc(c.token)}" autocomplete="off"></div>
-  <p class="note">Le jeton reste dans ce navigateur. Permissions : « Contents » en lecture et écriture, et « Actions » en lecture et écriture pour qu'un réel validé en retard parte tout de suite.</p>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn y">Enregistrer et charger</button><button class="btn" type="button" id="sforget">Oublier ce navigateur</button></div></form>`;
+  <form class="set tile sec" id="setf" method="post" action="#planning">
+  <div class="f"><span class="lab">1. Créer ton jeton (une seule fois, valable 1 an)</span>
+  <a class="btn y" id="newtok" href="https://github.com/settings/personal-access-tokens/new?name=mp%20studio&description=Studio%20mericpando%20%28planning%29&expires_in=366&contents=write&actions=write" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Créer mon jeton sur GitHub</a>
+  <span class="note">Tout est déjà rempli. Sur la page GitHub, à « Repository access », choisis <b>Only select repositories</b> puis <b>mericpando-studio</b>, descends et touche <b>Generate token</b>, puis copie-le.</span></div>
+  <div class="f"><label for="srepo">Dépôt GitHub</label><input id="srepo" name="username" value="${esc(c.repo)}" placeholder="KrozixTV/mericpando-studio" autocomplete="username" autocapitalize="off"></div>
+  <div class="f"><label for="stok">2. Colle ton jeton ici</label><input id="stok" name="password" type="password" value="${esc(c.token)}" autocomplete="current-password"></div>
+  <p class="note">Quand ton iPhone propose d'enregistrer le mot de passe, accepte : la prochaine fois, il le remplira tout seul avec Face ID (il est aussi dans Réglages &gt; Mots de passe). Le jeton ne quitte pas ton appareil, il sert seulement à parler à ton dépôt.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn y" type="submit">3. Enregistrer et charger</button><button class="btn" type="button" id="sforget">Oublier cet appareil</button></div></form>`;
   $$('[data-th]').forEach(b=>b.onclick=()=>{store.set('ms.theme',b.dataset.th);applyTheme();settings()});
-  $('#setf').onsubmit=async e=>{e.preventDefault();store.set('ms.repo',$('#srepo').value.trim());store.set('ms.token',$('#stok').value.trim());await boot();location.hash='planning'};
+  $('#setf').onsubmit=async e=>{e.preventDefault();store.set('ms.repo',$('#srepo').value.trim());store.set('ms.token',$('#stok').value.trim());keepStorage();await boot();if(S.authFailed){toast('Ce jeton ne marche pas : vérifie qu\'il a accès à mericpando-studio');location.hash='reglages';settings();return}location.hash='planning'};
   $('#sforget').onclick=()=>{store.set('ms.repo','');store.set('ms.token','');toast('Oublié');settings()};
 }
 
@@ -585,7 +590,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=D
   if(away>10*60e3&&S.mode!='none'&&location.hash!='#planning'){close();history.replaceState(null,'','#planning');S.week=null;S.day=null}
   refresh(true)});
 
-async function boot(){try{await load()}catch(e){toast(e.message)}paintPause();render();freshStats()}
+async function boot(){try{await load()}catch(e){toast(e.message)}paintPause();if(S.authFailed&&location.hash!='#reglages'){history.replaceState(null,'','#reglages');toast('Jeton refusé ou expiré : recrée-le ici')}render();freshStats()}
+/* Demande au navigateur de ne pas effacer le jeton (iOS vide le stockage des sites peu ouverts). */
+function keepStorage(){try{navigator.storage?.persist?.()}catch{}}
+keepStorage();
 /* Stats : si le relevé du jour n'est pas encore fait, on le lance à l'ouverture (au plus une fois toutes les 3 h). */
 async function freshStats(){
   if(S.mode!='github')return;const last=S.account.reduce((m,r)=>r.date>m?r.date:m,'');
