@@ -116,6 +116,11 @@ aside.on{transform:none}
 .kpis .n{font-weight:800;font-variation-settings:"wdth" 125;letter-spacing:-.04em;font-size:44px;line-height:1}
 .lab2{font-size:13px;font-weight:700;margin-bottom:8px}
 svg text{fill:var(--mute);font:12px Archivo}
+.hrs{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;align-items:end;height:90px;border-bottom:2px solid var(--rule)}
+.hrs i{display:block;background:var(--line);min-height:2px}.hrs i.top{background:var(--red)}
+.hrl{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;font-size:10px;color:var(--mute);text-align:center;margin-top:4px}
+.cover{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:14px}
+.score .br{grid-template-columns:minmax(0,1fr) 80px}.score .br .v{font-size:18px}
 .bars{display:grid;gap:14px;border-top:2px solid var(--rule);padding-top:16px}
 .br{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:12px;align-items:center}
 .br a{color:inherit;text-decoration:none;font-size:15px;font-weight:700}
@@ -332,6 +337,11 @@ async function load(){
   }else if(DEMO){
     S.mode='demo';Object.assign(S,structuredClone(DEMO));$('#demo').hidden=false;
   }
+  if(S.mode=='github'){
+    const [hr,ot]=await Promise.all(['data/heures.json','data/autres-reseaux.csv'].map(p=>GH.read(p).catch(()=>null)));
+    try{S.hours=hr?JSON.parse(hr.text):null}catch{S.hours=null}
+    S.other=ot?parseCSV(ot.text):[];
+  }
   S.loadedAt=Date.now();
 }
 /* Enregistre UNE modification : on relit le planning frais (le robot y écrit les statuts de publication)
@@ -371,6 +381,36 @@ const mondayOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.
 const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const latestBy=(rows,k)=>{const m={};rows.forEach(r=>{if(!m[r[k]]||r.date>m[r[k]].date)m[r[k]]=r});return Object.values(m)};
 const statsOf=p=>{const id=p.media_id||p.results?.instagram?.id;return id?S.reelIdx?.[id]:null};
+/* Tableau des scores : vues ~48 h après la publication, réseau par réseau (relevé du matin le plus proche). */
+const snapT=r=>parseAt(r.date+' 06:15');
+function at48(rows,t){if(!rows.length||!t)return null;rows=[...rows].sort((x,y)=>x.date<y.date?-1:1);const r=rows.find(x=>snapT(x)-t>=46*36e5)||rows.at(-1);return{v:+r.views||0,h:Math.max(0,Math.round((snapT(r)-t)/36e5)),r}}
+function score48(p){
+  const id=p.media_id||p.results?.instagram?.id;const ig=id?S.reels.filter(r=>r.id==id):[];
+  const ig48=at48(ig,ig[0]?parseTs(ig[0].timestamp):null);
+  const yid=p.results?.youtube?.id;const yt=yid?(S.other||[]).filter(r=>r.id==yid&&r.network=='youtube'):[];
+  const yt48=at48(yt,parseAt(p.publish_at));
+  return{ig:ig48,yt:yt48,ytPending:!!yid&&!yt48,tt:p.results?.tiktok?.status=='done'};
+}
+function scoreRows(sc){
+  const rows=[];
+  if(sc.ig)rows.push(['Instagram',sc.ig.v,sc.ig.h>=46?'vues à 48 h':'pour l\'instant (48 h pas encore atteintes)']);
+  if(sc.yt)rows.push(['YouTube Shorts',sc.yt.v,sc.yt.r.privacy=='private'?'vidéo privée tant que YouTube n\'a pas validé l\'appli':sc.yt.h>=46?'vues à 48 h':'pour l\'instant (48 h pas encore atteintes)']);
+  else if(sc.ytPending)rows.push(['YouTube Shorts',null,'vues au prochain relevé']);
+  if(sc.tt)rows.push(['TikTok',null,'brouillon : vues visibles dans l\'appli TikTok']);
+  const mx=Math.max(1,...rows.map(r=>r[1]||0));
+  return rows.length?`<div class="bars score">${rows.map(([n,v,s])=>`<div class="br"><div><b>${n}</b><div class="s">${esc(s)}</div><div class="track"><div class="fill" style="width:${v?Math.max(2,v/mx*100):0}%"></div></div></div><div class="v">${v==null?'–':fmt(v)}</div></div>`).join('')}</div>`:'';
+}
+/* Meilleures heures : abonnés en ligne (Meta, si dispo) sinon vues moyennes de tes réels selon l'heure de publication. */
+function bestHours(){
+  const on=S.hours?.abonnes_en_ligne;
+  const old=latestBy(S.reels,'id').map(r=>({t:parseTs(r.timestamp),v:+r.views||0})).filter(r=>r.t<Date.now()-2*864e5&&r.v);
+  const by={};old.forEach(r=>{const h=r.t.getHours();(by[h]=by[h]||[]).push(r.v)});
+  const views=Object.entries(by).map(([h,a])=>({h:+h,avg:a.reduce((x,y)=>x+y,0)/a.length,n:a.length})).sort((a,b)=>b.avg-a.avg);
+  const online=on?Object.entries(on).map(([h,n])=>({h:+h,n:+n})):null;
+  const top=online?[...online].sort((a,b)=>b.n-a.n).slice(0,3).map(x=>x.h):views.filter(x=>x.n>=2).slice(0,3).map(x=>x.h);
+  return{online,views,top};
+}
+const hh=h=>`${h} h`;
 function indexReels(){S.reelIdx={};latestBy(S.reels,'id').forEach(r=>S.reelIdx[r.id]=r)}
 function card(p){const [l,cl]=status(p);const t=parseAt(p.publish_at);const st=statsOf(p);
   return `<button class="card" data-id="${esc(p.id)}">${thumb(p)}<div><div class="t">${hm(t)}<span class="nets">${nets(p)}</span>${st?`<span class="vw">${fmt(st.views)} vues</span>`:''}</div><div class="c">${esc(title(p))}</div>${p.sound?`<div class="snd">♪ ${esc(S.sounds[p.sound]?.title||Object.values(S.sounds).find(x=>String(x.id)==String(p.sound))?.title||'Son '+p.sound)}</div>`:''}<span class="pill ${cl}">${l}</span>${p.poll?.length?' <span class="pill">Sondage</span>':''}</div></button>`}
@@ -453,8 +493,9 @@ function openPost(id){
   if(p.sound&&!S.sounds[p.sound])soundOpts.push(`<option selected value="${esc(p.sound)}">Son ${esc(p.sound)}</option>`);
   const at=String(p.publish_at).replace(' ','T');const poll=p.poll||[];const dis=done?'disabled':'';
   $('#dtitle').textContent=title(p).slice(0,48)||p.id;
-  $('#dbody').innerHTML=`${p.video_url&&S.mode=='github'?`<div class="thumb"><video src="${esc(p.video_url)}" controls muted playsinline preload="metadata"></video></div>`:thumb(p)}
+  $('#dbody').innerHTML=`${p.video_url&&S.mode=='github'?`<div class="thumb"><video src="${esc(p.video_url)}" controls muted playsinline preload="metadata"></video></div>${done?'':`<div class="cover"><span>Couverture Instagram : image à <b id="fcovt">${((p.thumb_offset_ms??1000)/1000).toFixed(1).replace('.',',')} s</b></span><button class="btn" type="button" id="fcov">Prendre l'image affichée</button></div>`}`:thumb(p)}
     <div class="meta"><span class="pill ${cl}" style="justify-self:start">${l}</span><div class="big">${esc(parseAt(p.publish_at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</div><div>${esc(at.slice(11,16))} · heure de Paris</div><div class="nets" style="margin:0">${nets(p)}</div>${p.video_url?'<button class="btn" id="fbig" type="button" style="justify-self:start">Voir en grand</button>':''}${p.permalink?`<a href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir sur Instagram</a>`:''}${p.results?.tiktok?.status=='done'?'<a href="https://www.tiktok.com/" target="_blank" rel="noopener">Ouvrir TikTok (brouillon à finir)</a>':''}${p.results?.youtube?.id?`<a href="https://studio.youtube.com/video/${esc(p.results.youtube.id)}/edit" target="_blank" rel="noopener">Ouvrir dans YouTube Studio</a>`:''}${st?`<div class="note"><b>${fmt(st.views)}</b> vues · ${fmt(st.saved)} enreg. · ${fmt(st.shares)} partages${+st.reels_skip_rate?` · skip ${esc(Math.round(+st.reels_skip_rate))} %`:''}</div>`:''}${Object.entries(p.results||{}).map(([n,r])=>`<div class="note">${esc(n)} : ${r.status=='done'?(r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">en ligne</a>`:esc(r.note||'envoyé')):esc(r.error||'en attente')}</div>`).join('')}</div>
+    ${done?(()=>{const sc=scoreRows(score48(p));return sc?`<div class="f"><span class="lab">Tableau des scores</span>${sc}</div>`:''})():''}
     ${p.error?`<div class="errbox">${esc(p.error)}</div>`:''}${p.network_error?`<div class="errbox">En ligne sur Instagram, mais : ${esc(p.network_error)}</div>`:''}${p.addon_error?`<div class="errbox">Sondage refusé par Instagram, le réel est parti sans : ${esc(p.addon_error)}</div>`:''}
     <div class="f"><span class="lab">Demander une modif à Claude</span>
       ${(p.changes||[]).length?`<div class="reqs">${p.changes.map(c=>`<div class="req${c.status=='done'?' done':''}">${esc(c.text)}<small>${esc(c.at)} · ${c.status=='done'?'fait'+(c.reply?' : '+esc(c.reply):''):'en attente'}</small></div>`).join('')}</div>`:''}
@@ -463,11 +504,16 @@ function openPost(id){
       <textarea id="freq" style="min-height:90px" placeholder="Ex. : mets un plan de moi avec l'appareil en ouverture, et un son plus calme."></textarea>
       <button class="btn" id="fsendreq" type="button">Envoyer la demande</button>
       <span class="note">Le réel repasse en brouillon : il ne partira pas tant que tu ne l'as pas revalidé.</span></div>
-    <div class="row2"><div class="f"><label for="fat">Date et heure</label><input id="fat" type="datetime-local" value="${esc(at.slice(0,16))}" ${dis}></div>
+    <div class="row2"><div class="f"><label for="fat">Date et heure</label><input id="fat" type="datetime-local" value="${esc(at.slice(0,16))}" ${dis}>${(()=>{const b=bestHours();return b.top.length&&!done?`<span class="note">Tes meilleures heures : ${b.top.map(hh).join(', ')}</span>`:''})()}</div>
     <div class="f"><label for="fsound">Son Instagram</label><select id="fsound" ${dis}>${soundOpts.join('')}</select><a class="btn" id="flisten" target="_blank" rel="noopener" style="text-align:center;text-decoration:none${audioId(p.sound)?'':';display:none'}" href="${audioId(p.sound)?audioUrl(audioId(p.sound)):'#'}">♪ Écouter ce son</a><span class="note">S'ouvre dans Instagram, sur la page du son. Volume prévu : musique ${esc(p.audio_volume??100)} %, vidéo ${esc(p.video_volume??0)} %.</span></div></div>
     <div class="f"><span class="lab">Réseaux</span><div class="checks">${Object.keys(NETS).map(n=>`<label class="chk"><input type="checkbox" name="net" value="${n}" ${(p.networks||['instagram']).includes(n)?'checked':''} ${dis}>${n=='instagram'?'Instagram':n=='tiktok'?'TikTok (brouillon)':'YouTube Shorts'}</label>`).join('')}</div></div>
     <div class="f"><span class="lab">Instagram</span><div class="checks"><label class="chk"><input type="checkbox" id="ftrial" ${p.trial!==false?'checked':''} ${dis}>Réel d'essai</label><label class="chk"><input type="checkbox" id="fauto" ${p.trial_strategy=='SS_PERFORMANCE'?'checked':''} ${dis}>Partager aux abonnés s'il marche</label></div></div>
     <div class="f"><label for="fcap">Légende</label><textarea id="fcap" ${dis}>${esc(p.caption)}</textarea></div>
+    <details class="f" ${p.yt_title||p.tt_caption?'open':''}><summary>Légende par réseau (optionnel)</summary>
+      <label for="fyt">Titre YouTube Shorts</label><input id="fyt" maxlength="100" value="${esc(p.yt_title||'')}" placeholder="${esc(String(p.caption||'').split('\n')[0].slice(0,100))}" ${dis}>
+      <label for="ftt">Légende TikTok</label><textarea id="ftt" style="min-height:80px" placeholder="Vide = même légende qu'Instagram" ${dis}>${esc(p.tt_caption||'')}</textarea>
+      <button class="btn" type="button" id="fttcopy">Copier la légende TikTok</button>
+      <span class="note">TikTok reçoit la vidéo en brouillon : colle cette légende au moment de publier dans l'appli. Vide = la légende Instagram.</span></details>
     <div class="f"><label for="fcom">Premier commentaire</label><input id="fcom" value="${esc(p.first_comment)}" ${dis} placeholder="Comment FUJI and I'll send you…"><span class="note">Posté automatiquement. L'épingler reste à faire dans l'appli : Instagram ne donne pas cette option aux outils externes.</span></div>
     <details class="f" ${poll.length||p.comment_prompt?'open':''}><summary>Sondage (optionnel)</summary>
       <div class="poll">${[0,1,2,3].map(i=>`<input class="fpoll" maxlength="25" value="${esc(poll[i]||'')}" placeholder="Choix ${i+1}${i>1?' (facultatif)':''}" aria-label="Choix ${i+1}" ${dis}>`).join('')}</div>
@@ -476,13 +522,18 @@ function openPost(id){
   $('#dfoot').innerHTML=done?`<p class="note">Publié le ${esc(p.published_at||'')}. Plus modifiable ici.</p>`:
     `${stuck(p)?'<button class="btn y" id="fresend" type="button">Relancer l\'envoi</button>':''}<button class="btn" id="fsave">Enregistrer</button>${p.approved&&!openReqs(p).length?'<button class="btn" id="funap">Repasser en brouillon</button>':'<button class="btn y" id="fap">Valider ce réel</button>'}`;
   if($('#fbig'))$('#fbig').onclick=()=>{$$('#dbody video').forEach(v=>v.pause());const lb=document.createElement('div');lb.className='lb';lb.innerHTML=`<video src="${esc(p.video_url)}" controls autoplay playsinline></video><button class="x" aria-label="Fermer">×</button>`;const shut=()=>{lb.querySelector('video').pause();lb.parentNode&&lb.parentNode.removeChild(lb);removeEventListener('keydown',k,true)};const k=e=>{if(e.key=='Escape'){e.stopPropagation();shut()}};lb.onclick=e=>{if(e.target==lb||e.target.classList.contains('x'))shut()};addEventListener('keydown',k,true);document.body.append(lb)};
+  {const v=$('#dbody .thumb video');let cov=null;
+    if(v){v.addEventListener('loadedmetadata',()=>{try{v.currentTime=(p.thumb_offset_ms??1000)/1000}catch{}},{once:true});
+      if($('#fcov'))$('#fcov').onclick=()=>{cov=Math.round(v.currentTime*1000);$('#fcovt').textContent=(cov/1000).toFixed(1).replace('.',',')+' s';toast('Couverture choisie : enregistre pour la garder')}}
+    S.cov=()=>cov}
+  $('#fttcopy').onclick=async()=>{const t=$('#ftt').value.trim()||$('#fcap').value;try{await navigator.clipboard.writeText(t);toast('Légende TikTok copiée')}catch{toast('Copie impossible : sélectionne le texte à la main')}};
   $('#fsound').onchange=()=>{const id=audioId($('#fsound').value),a=$('#flisten');a.style.display=id?'':'none';if(id)a.href=audioUrl(id)};
   $$('.chip').forEach(b=>b.onclick=()=>{const t=$('#freq');t.value=(t.value?t.value.replace(/\s*$/,'. '):'')+b.dataset.q;t.focus()});
   $('#fsendreq').onclick=async()=>{const text=$('#freq').value.trim();if(!text){$('#freq').focus();return}
     const req={text,at:nowParis(),status:'open'};const f=done?{}:{approved:false};
     close();await commit(`Demande de modif ${p.id}`,sc=>{const q=sc.posts.find(x=>x.id==id);if(!q)return;(q.changes=q.changes||[]).push(structuredClone(req));Object.assign(q,f)});render()};
   const collect=()=>{const poll=$$('.fpoll').map(i=>i.value.trim()).filter(Boolean);
-    const f={publish_at:$('#fat').value.replace('T',' '),sound:$('#fsound').value||undefined,networks:[...$$('[name=net]:checked')].map(i=>i.value),trial:$('#ftrial').checked,trial_strategy:$('#fauto').checked?'SS_PERFORMANCE':'MANUAL',caption:$('#fcap').value,first_comment:$('#fcom').value,
+    const f={publish_at:$('#fat').value.replace('T',' '),sound:$('#fsound').value||undefined,networks:[...$$('[name=net]:checked')].map(i=>i.value),trial:$('#ftrial').checked,trial_strategy:$('#fauto').checked?'SS_PERFORMANCE':'MANUAL',caption:$('#fcap').value,first_comment:$('#fcom').value,yt_title:$('#fyt').value.trim()||undefined,tt_caption:$('#ftt').value.trim()||undefined,thumb_offset_ms:S.cov&&S.cov()!=null?S.cov():p.thumb_offset_ms,
       poll:poll.length>=2?poll:undefined,poll_forever:poll.length>=2&&$('#fpollx').checked?true:undefined,comment_prompt:poll.length<2&&$('#fprompt').checked?true:undefined};
     if(poll.length==1){toast('Un sondage demande au moins 2 choix');return null}
     if(p.status=='error'||p.status=='late')Object.assign(f,{status:undefined,error:undefined,attempts:0});
@@ -558,6 +609,14 @@ function stats(){
   <div class="sec"><h2>Tes réels des 30 derniers jours</h2><p class="note">En vert : nettement au-dessus de ton réel moyen. En rouge : nettement en dessous. Touche un titre de colonne pour trier.</p><table class="stack"><thead><tr>${th('t','Date')}<th>Réel</th>${th('v','Vues')}${th('gain','Depuis hier')}${th('sv','Enreg.')}${th('sh','Partages')}${th('w','Regardé')}${th('sk','Skip')}</tr></thead><tbody>
   ${rows.map(r=>`<tr><td>${r.t.getDate()}/${pad(r.t.getMonth()+1)} ${hm(r.t)}</td><td><a href="${esc(r.permalink)}" target="_blank" rel="noopener" style="color:inherit">${esc((r.caption||r.id).slice(0,70))}</a></td><td>${hl(r.v,mv,1,fmt(r.v))}</td><td>${r.gain!=null?sgn(r.gain):'–'}</td><td>${hl(r.v?r.sv/r.v:NaN,ms,1,fmt(r.sv))}</td><td>${fmt(r.sh)}</td><td>${hl(r.w,mw,1,r.w?r.w.toFixed(1).replace('.',',')+' s':'–')}</td><td>${hl(r.sk,mk,-1,isFinite(r.sk)&&r.sk>0?Math.round(r.sk)+' %':'–')}</td></tr>`).join('')||'<tr><td colspan="8">Pas encore de relevé.</td></tr>'}
   </tbody></table></div>
+  ${(()=>{const b=bestHours();if(!b.online&&!b.views.length)return '';
+    const on=b.online?(()=>{const mx=Math.max(1,...b.online.map(x=>x.n));return `<p class="note">Tes abonnés en ligne, heure par heure (moyenne des 30 derniers jours, heure de Paris).</p><div class="hrs">${b.online.sort((a,c)=>a.h-c.h).map(x=>`<i class="${b.top.includes(x.h)?'top':''}" style="height:${Math.max(2,x.n/mx*100)}%" title="${hh(x.h)} : ${fmt(x.n)}"></i>`).join('')}</div><div class="hrl">${Array.from({length:24},(_,h)=>`<span>${h%3?'':h}</span>`).join('')}</div>`})():'';
+    const vw=b.views.slice(0,5);const mv=Math.max(1,...vw.map(x=>x.avg));
+    return `<div class="sec"><h2>Meilleures heures pour publier</h2><div class="tile">${b.top.length?`<p><b>À privilégier : ${b.top.map(hh).join(', ')}</b></p>`:''}${on}
+      ${vw.length?`<p class="note" style="margin-top:14px">Vues moyennes de tes réels selon l'heure où ils sont sortis (réels de plus de 2 jours).</p><div class="bars">${vw.map(x=>`<div class="br"><div><b>${hh(x.h)}</b><div class="s">${x.n} réel${x.n>1?'s':''}</div><div class="track"><div class="fill" style="width:${Math.max(2,x.avg/mv*100)}%"></div></div></div><div class="v">${fmt(Math.round(x.avg))}</div></div>`).join('')}</div>`:''}</div></div>`})()}
+  ${(()=>{const ps=S.schedule.posts.filter(p=>p.status=='published'&&(p.media_id||p.results)).sort((a,b)=>a.publish_at<b.publish_at?1:-1).slice(0,10);
+    const rows=ps.map(p=>({p,sc:score48(p)})).filter(x=>x.sc.ig||x.sc.yt||x.sc.ytPending);if(!rows.length)return '';
+    return `<div class="sec"><h2>Tableau des scores à 48 h</h2><div class="tile"><table class="stack"><thead><tr><th>Réel</th><th>Instagram</th><th>YouTube</th><th>TikTok</th></tr></thead><tbody>${rows.map(({p,sc})=>`<tr><td><a href="#reel=${encodeURIComponent(p.id)}" style="color:inherit">${esc(title(p).slice(0,60))}</a></td><td>${sc.ig?fmt(sc.ig.v)+(sc.ig.h<46?' <small>(en cours)</small>':''):'–'}</td><td>${sc.yt?(sc.yt.r.privacy=='private'?'privé':fmt(sc.yt.v)):sc.ytPending?'bientôt':'–'}</td><td>${sc.tt?'brouillon':'–'}</td></tr>`).join('')}</tbody></table><p class="note">Vues relevées chaque matin, au plus près de 48 h après la sortie. TikTok : les vidéos partent en brouillon, leurs vues se voient dans l'appli.</p></div></div>`})()}
   <div class="sec"><h2>Tes meilleurs réels de tous les temps</h2><div class="tile bars">${[...reels].sort((a,b)=>b.v-a.v).slice(0,10).map((r,i,a)=>`<div class="br"><div><a href="${esc(r.permalink)}" target="_blank" rel="noopener">${esc(r.caption||r.id)}</a><div class="s">${fmt(r.sv)} enregistrements · ${fmt(r.sh)} partages · ${esc(r.t.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))}</div><div class="track"><div class="fill" style="width:${Math.max(2,r.v/(a[0].v||1)*100)}%"></div></div></div><div class="v">${fmt(r.v)}</div></div>`).join('')||'<p class="note">Pas encore de relevé.</p>'}</div></div>
   <div class="sec"><h2>Comprendre les chiffres</h2><dl class="gloss">
     <dt>Vues</dt><dd>Nombre de fois où le réel a été lancé (les revisionnages comptent).</dd>
