@@ -347,7 +347,19 @@ async function commit(msg,change){
 }
 const ROBOT_KEYS=['status','results','container_id','media_id','permalink','published_at','error','attempts','comment_error','addon_error'];
 function patchPost(id,fields){return sc=>{const q=sc.posts.find(x=>x.id==id);if(!q)return;for(const [k,v] of Object.entries(fields)){if(v===undefined)delete q[k];else q[k]=structuredClone(v)}}}
-async function refresh(quiet){try{await load()}catch(e){toast(e.message)}paintPause();render();if(!quiet)toast('À jour')}
+/* Mise à jour automatique : on compare le code de cette page à celui en ligne ; s'il a changé,
+   on recharge (sans réinstaller l'appli ni perdre le jeton). */
+async function checkUpdate(){
+  if(location.protocol=='file:')return;
+  try{
+    const mine=[...document.scripts].map(s=>s.textContent).find(t=>t.startsWith('\n{'));
+    const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const html=await r.text();const T='scr'+'ipt>';const i=html.indexOf('<'+T+'\n{');const j=html.indexOf('</'+T,i);
+    if(i<0||j<0||!mine)return;
+    if(html.slice(i+8,j)!==mine){toast('Nouvelle version du studio…');setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()+location.hash),600)}
+  }catch{}
+}
+async function refresh(quiet){checkUpdate();try{await load()}catch(e){toast(e.message)}paintPause();render();if(!quiet)toast('À jour')}
 
 /* ---------- helpers ---------- */
 const openReqs=p=>(p.changes||[]).filter(c=>c.status!='done');
@@ -594,7 +606,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=D
   if(away>10*60e3&&S.mode!='none'&&location.hash!='#planning'){close();history.replaceState(null,'','#planning');S.week=null;S.day=null}
   refresh(true)});
 
-async function boot(){try{await load()}catch(e){toast(e.message)}paintPause();if(S.authFailed&&location.hash!='#reglages'){history.replaceState(null,'','#reglages');toast('Jeton refusé ou expiré : recrée-le ici')}render();freshStats()}
+async function boot(){try{await load()}catch(e){toast(e.message)}paintPause();if(S.authFailed&&location.hash!='#reglages'){history.replaceState(null,'','#reglages');toast('Jeton refusé ou expiré : recrée-le ici')}render();freshStats();checkUpdate()}
 /* Demande au navigateur de ne pas effacer le jeton (iOS vide le stockage des sites peu ouverts). */
 function keepStorage(){try{navigator.storage?.persist?.()}catch{}}
 keepStorage();
@@ -605,6 +617,7 @@ async function freshStats(){
   store.set('ms.statsAsked',String(Date.now()));
   if(await GH.dispatch('stats.yml')=='ok'){toast('Relevé des stats lancé : tire vers le bas dans 5 min');setTimeout(()=>refresh(true),6*60e3)}
 }
+if(location.search)history.replaceState(null,'',location.pathname+location.hash);
 /* À l'ouverture : toujours sur le planning. */
 if(GH.ok()&&location.hash!='#planning')history.replaceState(null,'','#planning');
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister())).catch(()=>{});
