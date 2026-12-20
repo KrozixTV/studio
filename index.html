@@ -345,7 +345,7 @@ async function commit(msg,change){
     catch(e){if(e.status!=409&&e.status!=422||i==2){toast('Échec : '+e.message);return false}}
   }
 }
-const ROBOT_KEYS=['status','results','container_id','media_id','permalink','published_at','error','attempts','comment_error','addon_error'];
+const ROBOT_KEYS=['status','results','container_id','media_id','permalink','published_at','error','attempts','comment_error','addon_error','network_error'];
 function patchPost(id,fields){return sc=>{const q=sc.posts.find(x=>x.id==id);if(!q)return;for(const [k,v] of Object.entries(fields)){if(v===undefined)delete q[k];else q[k]=structuredClone(v)}}}
 /* Mise à jour automatique : on compare le code de cette page à celui en ligne ; s'il a changé,
    on recharge (sans réinstaller l'appli ni perdre le jeton). */
@@ -385,6 +385,7 @@ function planning(){
   const posts=S.schedule.posts.filter(p=>{const d=parseAt(p.publish_at);return d>=start&&d<end}).sort((a,b)=>parseAt(a.publish_at)-parseAt(b.publish_at));
   const c={d:0,v:0,p:0,e:0,m:0,views:0};posts.forEach(p=>{const s=status(p)[2];if(s=='p')c.p++;else if(s=='v')c.v++;else if(s=='e')c.e++;else if(s=='c')c.m++;else c.d++;c.views+=+statsOf(p)?.views||0});
   const allReqs=S.schedule.posts.reduce((n,p)=>n+openReqs(p).length,0);
+  const stuckP=S.schedule.posts.filter(stuck),stuckN=stuckP.length,stuckL=stuckP.map(p=>{const d=parseAt(p.publish_at);return `${d.getDate()}/${pad(d.getMonth()+1)} ${hm(d)}`+(p.status=='error'?' (erreur)':p.status=='late'?' (en retard)':'')}).join(', ');
   const today=ymd(new Date());
   const days=[...Array(7)].map((_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);const k=ymd(d);return{i,d,k,ps:posts.filter(p=>ymd(parseAt(p.publish_at))==k)}});
   if(S.day==null||S.day<0||S.day>6){const ti=days.findIndex(x=>x.k==today);S.day=ti>=0?ti:0}
@@ -400,6 +401,7 @@ function planning(){
   $('#view').innerHTML=`<div class="head"><h1><span class="t1">${c.d?`${c.d} réel${c.d>1?'s':''} attend${c.d>1?'ent':''} ta validation`:c.m?`${c.m} modif${c.m>1?'s':''} en cours`:'Ta semaine est prête'}</span><p>Semaine du ${start.getDate()} ${MONTHS[start.getMonth()]} au ${e.getDate()} ${MONTHS[e.getMonth()]}</p></h1>
     <div class="week"><button class="btn" id="prev" aria-label="Semaine précédente">←</button><button class="btn" id="now">Cette semaine</button><button class="btn" id="next" aria-label="Semaine suivante">→</button></div>
     <button class="btn y" id="all" ${c.d?'':'disabled'}>${c.d>1?`Valider les ${c.d} brouillons`:c.d?'Valider le brouillon':'Rien à valider'}</button></div>
+    ${stuckN?`<div class="alert"><b>${stuckN} reel${stuckN>1?'s':''} validé${stuckN>1?'s':''} pas encore parti${stuckN>1?'s':''}</b><span>${esc(stuckL)}</span><button class="btn y" id="resend" type="button">Relancer l'envoi</button></div>`:''}
     ${allReqs?`<div class="alert"><b>${allReqs} demande${allReqs>1?'s':''} de modif</b> en attente. Dis « fais les modifs du studio » dans le chat du projet et je m'en occupe.</div>`:''}
 ${strip}    <div class="counts"><span><b>${posts.length}</b>réels</span><span><b>${c.p}</b>publié${c.p>1?'s':''}</span><span><b>${c.v}</b>validé${c.v>1?'s':''}</span><span><b>${c.d}</b>brouillon${c.d>1?'s':''}</span>${c.m?`<span><b>${c.m}</b>à modifier</span>`:''}${c.e?`<span><b>${c.e}</b>en erreur</span>`:''}${c.views?`<span><b>${fmt(c.views)}</b>vues cette semaine</span>`:''}</div>
     <div class="seg" role="group" aria-label="Affichage">${VIEWMODES.map(([k,l])=>`<button data-vm="${k}" aria-pressed="${vm==k}">${l}</button>`).join('')}</div>
@@ -413,7 +415,23 @@ ${strip}    <div class="counts"><span><b>${posts.length}</b>réels</span><span><
   $('#all').onclick=async()=>{const ids=posts.filter(p=>!p.approved&&p.status!='published'&&!openReqs(p).length).map(p=>p.id);const at=nowParis();
     await commit(`Validation de ${ids.length} réels`,sc=>sc.posts.forEach(q=>{if(ids.includes(q.id)){q.approved=true;q.approved_at=at}}));planning();publishSoon(ids)};
   $$('.card,.gt').forEach(b=>b.onclick=()=>openPost(b.dataset.id));
+  if($('#resend'))$('#resend').onclick=async e=>{e.target.disabled=true;await resend(stuckP.map(p=>p.id))};
   const bd=$('.board'),td=$('.day.today');if(bd&&td)bd.scrollLeft=td.offsetLeft-bd.offsetLeft;
+}
+
+/* Réel validé, heure passée depuis plus de 8 min, et pas en ligne : le robot ne l'a pas envoyé. */
+const stuck=p=>p.approved&&!p.via&&!['published','check'].includes(p.status)&&parseAt(p.publish_at)<Date.now()-8*60e3;
+/* Relance à la main : on remet à zéro une erreur ou un retard, puis on lance le robot tout de suite.
+   Sans risque de doublon : le robot vérifie sur Instagram avant chaque envoi. */
+async function resend(ids){
+  if(S.mode!='github'){toast('Relie le studio dans Réglages');return}
+  const at=nowParis();
+  const reset=S.schedule.posts.some(p=>ids.includes(p.id)&&['error','late'].includes(p.status));
+  if(reset&&!await commit('Relance à la main',sc=>sc.posts.forEach(q=>{if(ids.includes(q.id)&&['error','late'].includes(q.status)){delete q.status;delete q.error;q.attempts=0;q.approved_at=at}})))return;
+  const r=await GH.dispatch('publier.yml');
+  toast(r=='ok'?'Envoi relancé : en ligne d\'ici 2 à 5 min (tire vers le bas pour voir)':r=='forbidden'?'Le jeton n\'a pas la permission Actions : recrée-le dans Réglages pour pouvoir relancer':'GitHub n\'a pas pu lancer l\'envoi, réessaie dans une minute');
+  if(r=='ok')setTimeout(()=>refresh(true),4*60e3);
+  render();
 }
 
 /* Un réel validé dont l'heure est passée part tout de suite : on lance le robot. */
@@ -437,7 +455,7 @@ function openPost(id){
   $('#dtitle').textContent=title(p).slice(0,48)||p.id;
   $('#dbody').innerHTML=`${p.video_url&&S.mode=='github'?`<div class="thumb"><video src="${esc(p.video_url)}" controls muted playsinline preload="metadata"></video></div>`:thumb(p)}
     <div class="meta"><span class="pill ${cl}" style="justify-self:start">${l}</span><div class="big">${esc(parseAt(p.publish_at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</div><div>${esc(at.slice(11,16))} · heure de Paris</div><div class="nets" style="margin:0">${nets(p)}</div>${p.video_url?'<button class="btn" id="fbig" type="button" style="justify-self:start">Voir en grand</button>':''}${p.permalink?`<a href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir sur Instagram</a>`:''}${p.results?.tiktok?.status=='done'?'<a href="https://www.tiktok.com/" target="_blank" rel="noopener">Ouvrir TikTok (brouillon à finir)</a>':''}${p.results?.youtube?.id?`<a href="https://studio.youtube.com/video/${esc(p.results.youtube.id)}/edit" target="_blank" rel="noopener">Ouvrir dans YouTube Studio</a>`:''}${st?`<div class="note"><b>${fmt(st.views)}</b> vues · ${fmt(st.saved)} enreg. · ${fmt(st.shares)} partages${+st.reels_skip_rate?` · skip ${esc(Math.round(+st.reels_skip_rate))} %`:''}</div>`:''}${Object.entries(p.results||{}).map(([n,r])=>`<div class="note">${esc(n)} : ${r.status=='done'?(r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">en ligne</a>`:esc(r.note||'envoyé')):esc(r.error||'en attente')}</div>`).join('')}</div>
-    ${p.error?`<div class="errbox">${esc(p.error)}</div>`:''}${p.addon_error?`<div class="errbox">Sondage refusé par Instagram, le réel est parti sans : ${esc(p.addon_error)}</div>`:''}
+    ${p.error?`<div class="errbox">${esc(p.error)}</div>`:''}${p.network_error?`<div class="errbox">En ligne sur Instagram, mais : ${esc(p.network_error)}</div>`:''}${p.addon_error?`<div class="errbox">Sondage refusé par Instagram, le réel est parti sans : ${esc(p.addon_error)}</div>`:''}
     <div class="f"><span class="lab">Demander une modif à Claude</span>
       ${(p.changes||[]).length?`<div class="reqs">${p.changes.map(c=>`<div class="req${c.status=='done'?' done':''}">${esc(c.text)}<small>${esc(c.at)} · ${c.status=='done'?'fait'+(c.reply?' : '+esc(c.reply):''):'en attente'}</small></div>`).join('')}</div>`:''}
       ${done?'<p class="note">Réel déjà publié : une demande ici servira pour une nouvelle version.</p>':''}
@@ -456,7 +474,7 @@ function openPost(id){
       <div class="checks"><label class="chk"><input type="checkbox" id="fpollx" ${p.poll_forever?'checked':''} ${dis}>Sondage ouvert sans fin (sinon 3 jours)</label><label class="chk"><input type="checkbox" id="fprompt" ${p.comment_prompt?'checked':''} ${dis}>Sans sondage : invite à commenter</label></div>
       <span class="note">Affiché sous la légende, 2 à 4 choix de 25 caractères max. Si Instagram le refuse pour ce réel, il part quand même, sans sondage.</span></details>`;
   $('#dfoot').innerHTML=done?`<p class="note">Publié le ${esc(p.published_at||'')}. Plus modifiable ici.</p>`:
-    `<button class="btn" id="fsave">Enregistrer</button>${p.approved&&!openReqs(p).length?'<button class="btn" id="funap">Repasser en brouillon</button>':'<button class="btn y" id="fap">Valider ce réel</button>'}`;
+    `${stuck(p)?'<button class="btn y" id="fresend" type="button">Relancer l\'envoi</button>':''}<button class="btn" id="fsave">Enregistrer</button>${p.approved&&!openReqs(p).length?'<button class="btn" id="funap">Repasser en brouillon</button>':'<button class="btn y" id="fap">Valider ce réel</button>'}`;
   if($('#fbig'))$('#fbig').onclick=()=>{$$('#dbody video').forEach(v=>v.pause());const lb=document.createElement('div');lb.className='lb';lb.innerHTML=`<video src="${esc(p.video_url)}" controls autoplay playsinline></video><button class="x" aria-label="Fermer">×</button>`;const shut=()=>{lb.querySelector('video').pause();lb.parentNode&&lb.parentNode.removeChild(lb);removeEventListener('keydown',k,true)};const k=e=>{if(e.key=='Escape'){e.stopPropagation();shut()}};lb.onclick=e=>{if(e.target==lb||e.target.classList.contains('x'))shut()};addEventListener('keydown',k,true);document.body.append(lb)};
   $('#fsound').onchange=()=>{const id=audioId($('#fsound').value),a=$('#flisten');a.style.display=id?'':'none';if(id)a.href=audioUrl(id)};
   $$('.chip').forEach(b=>b.onclick=()=>{const t=$('#freq');t.value=(t.value?t.value.replace(/\s*$/,'. '):'')+b.dataset.q;t.focus()});
@@ -471,6 +489,7 @@ function openPost(id){
     return f};
   if(!done){
     $('#fsave').onclick=async()=>{const f=collect();if(!f)return;close();await commit(`Modif ${p.id}`,patchPost(id,f));render()};
+    if($('#fresend'))$('#fresend').onclick=async()=>{close();await resend([id])};
     const ap=$('#fap'),un=$('#funap');
     if(ap)ap.onclick=async()=>{const f=collect();if(!f)return;Object.assign(f,{approved:true,approved_at:nowParis()});
       close();await commit(`Validation ${p.id}`,sc=>{patchPost(id,f)(sc);const q=sc.posts.find(x=>x.id==id);(q?.changes||[]).forEach(c=>{if(c.status!='done'){c.status='done';c.reply=c.reply||'validé tel quel'}})});render();publishSoon([id])};
