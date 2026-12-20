@@ -345,7 +345,7 @@ async function refresh(quiet){try{await load()}catch(e){toast(e.message)}paintPa
 
 /* ---------- helpers ---------- */
 const openReqs=p=>(p.changes||[]).filter(c=>c.status!='done');
-const status=p=>p.status=='published'?['Publié','ok','p']:p.status=='error'?['Erreur','err','e']:p.status=='late'?['En retard','err','e']:openReqs(p).length?['Modif demandée','chg','c']:p.approved?['Validé','v','v']:['Brouillon','',''];
+const status=p=>p.status=='published'?['Publié','ok','p']:p.status=='error'?['Erreur','err','e']:p.status=='late'?['En retard','err','e']:p.status=='check'?['À vérifier sur Instagram','err','e']:openReqs(p).length?['Modif demandée','chg','c']:p.approved?['Validé','v','v']:['Brouillon','',''];
 const nets=p=>(p.networks||['instagram']).map(n=>NETS[n]?`<span class="net ${NETS[n][0]}" title="${n}">${NETS[n][1]}</span>`:'').join('');
 const thumb=p=>p.thumb?`<div class="thumb" style="background-image:url('${esc(p.thumb)}')"></div>`:p.video_url?`<div class="thumb"><video src="${esc(p.video_url)}#t=1" preload="metadata" muted playsinline></video></div>`:'<div class="thumb"></div>';
 const title=p=>(p.caption||p.id||'').split('\n')[0];
