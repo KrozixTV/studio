@@ -670,7 +670,7 @@ function soundInfo(el,key){
   if(!el)return;const s=S.sounds[key];if(sndUrl){URL.revokeObjectURL(sndUrl);sndUrl=null}
   if(!s){el.innerHTML='';return}
   const c=s.checked;const pc=x=>Math.round((+x||0)*100)+' %';
-  let h=s.blocked?`<span class="ko">Son bloqué : ${esc(s.blocked)}</span>`:c?`<span class="ok">Vérifié le ${esc(c.date)} : ${pc(c.music)} de musique, ${pc(c.speech)} de voix</span>`:'<span class="note">Pas encore vérifié (musique ou voix ?). Lance « Chercher des sons » dans Réglages.</span>';
+  let h=s.blocked?`<span class="ko">Son bloqué : ${esc(s.blocked)}</span>`:c?(c.method=='numpy'||c.music==null?`<span class="note">Contrôle approximatif (${esc(c.date)}) : écoute l'aperçu pour juger toi-même musique ou voix</span>`:`<span class="ok">Vérifié le ${esc(c.date)} : ${pc(c.music)} de musique, ${pc(c.speech)} de voix</span>`):'<span class="note">Pas encore vérifié (musique ou voix ?). Lance « Chercher des sons » dans Réglages.</span>';
   if(c?.preview)h+='<button class="btn" type="button" id="fplay">▶ Écouter l\'aperçu (30 s)</button>';
   el.innerHTML=h;
   if($('#fplay'))$('#fplay').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Chargement…';
