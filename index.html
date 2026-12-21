@@ -142,6 +142,7 @@ svg text{fill:var(--mute);font:12px Archivo}
 .rv .rvbar button{flex:1;min-height:56px;font:800 16px "Archivo",sans-serif;border:2px solid #fff6;background:none;color:#fff}
 .rv .rvbar .ok{background:var(--red);border-color:var(--red);flex:1.4}
 .rv .rvbar .no{color:#ff8a80;border-color:#ff8a8088}
+.ttbox{border:2px solid var(--ink,#121311);padding:12px;display:grid;gap:10px}.ttbox .btn{min-height:56px;font-size:17px}.ttsnd b{display:block;margin-bottom:6px}
 .rv .vol{display:flex;gap:10px;align-items:center;padding:8px 14px 0;background:#000;font:700 13px "Archivo",sans-serif}
 .rv .vol input{flex:1;min-width:0;accent-color:var(--red);height:32px}.rv .vol output{min-width:3.4em;text-align:right}
 .rv .ib svg,.rv .pp svg{display:block;fill:currentColor}.rv .ib svg.st{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:square}
@@ -532,6 +533,7 @@ function openPost(id){
   const at=String(p.publish_at).replace(' ','T');const poll=p.poll||[];const dis=done?'disabled':'';
   $('#dtitle').textContent=title(p).slice(0,48)||p.id;
   $('#dbody').innerHTML=`${p.video_url&&S.mode=='github'?`<div class="thumb"><video src="${esc(p.video_url)}" controls muted playsinline preload="metadata"></video></div>${done?'':`<div class="cover"><span>Couverture Instagram : image à <b id="fcovt">${((p.thumb_offset_ms??1000)/1000).toFixed(1).replace('.',',')} s</b></span><button class="btn" type="button" id="fcov">Prendre l'image affichée</button></div>`}`:thumb(p)}
+    ${(p.networks||[]).includes('tiktok')?`<div class="f ttbox"><span class="lab">TikTok : légende + son à coller</span><button class="btn y" type="button" id="fttbig">Copier la légende TikTok</button>${p.sound?`<div class="ttsnd"><b>♪ ${esc(S.sounds[p.sound]?.title||p.sound)}</b><div id="ttsi"></div></div>`:'<span class="note">Pas de son choisi pour ce réel.</span>'}<span class="note">TikTok ne permet pas de préremplir un brouillon : copie ici, colle dans TikTok, ajoute le son.</span></div>`:''}
     <div class="meta"><span class="pill ${cl}" style="justify-self:start">${l}</span><div class="big">${esc(parseAt(p.publish_at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</div><div>${esc(at.slice(11,16))} · heure de Paris</div><div class="nets" style="margin:0">${nets(p)}</div>${p.video_url?'<button class="btn" id="fbig" type="button" style="justify-self:start">Voir en grand</button>':''}${p.permalink?`<a href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir sur Instagram</a>`:''}${p.results?.tiktok?.status=='done'?'<a href="https://www.tiktok.com/" target="_blank" rel="noopener">Ouvrir TikTok (brouillon à finir)</a>':''}${p.results?.youtube?.id?`<a href="https://studio.youtube.com/video/${esc(p.results.youtube.id)}/edit" target="_blank" rel="noopener">Ouvrir dans YouTube Studio</a>`:''}${st?`<div class="note"><b>${fmt(st.views)}</b> vues · ${fmt(st.saved)} enreg. · ${fmt(st.shares)} partages${+st.reels_skip_rate?` · skip ${esc(Math.round(+st.reels_skip_rate))} %`:''}</div>`:''}${Object.entries(p.results||{}).map(([n,r])=>`<div class="note">${esc(n)} : ${r.status=='done'?(r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">en ligne</a>`:esc(r.note||'envoyé')):esc(r.error||'en attente')}</div>`).join('')}</div>
     ${done?(()=>{const sc=scoreRows(score48(p));return sc?`<div class="f"><span class="lab">Tableau des scores</span>${sc}</div>`:''})():''}
     ${p.error?`<div class="errbox">${esc(p.error)}</div>`:''}${p.network_error?`<div class="errbox">En ligne sur Instagram, mais : ${esc(p.network_error)}</div>`:''}${p.addon_error?`<div class="errbox">Sondage refusé par Instagram, le réel est parti sans : ${esc(p.addon_error)}</div>`:''}
@@ -564,7 +566,8 @@ function openPost(id){
     if(v){v.addEventListener('loadedmetadata',()=>{try{v.currentTime=(p.thumb_offset_ms??1000)/1000}catch{}},{once:true});
       if($('#fcov'))$('#fcov').onclick=()=>{cov=Math.round(v.currentTime*1000);$('#fcovt').textContent=(cov/1000).toFixed(1).replace('.',',')+' s';toast('Couverture choisie : enregistre pour la garder')}}
     S.cov=()=>cov}
-  $('#fttcopy').onclick=async()=>{const t=$('#ftt').value.trim()||$('#fcap').value;try{await navigator.clipboard.writeText(t);toast('Légende TikTok copiée')}catch{toast('Copie impossible : sélectionne le texte à la main')}};
+  const ttcopy=async()=>{const t=$('#ftt').value.trim()||$('#fcap').value;try{await navigator.clipboard.writeText(t);toast('Légende TikTok copiée')}catch{toast('Copie impossible : sélectionne le texte à la main')}};
+  $('#fttcopy').onclick=ttcopy;if($('#fttbig'))$('#fttbig').onclick=ttcopy;if($('#ttsi')&&p.sound)soundInfo($('#ttsi'),p.sound,'ttplay');
   const paintSnd=()=>{const k=$('#fsound').value,id=audioId(k),a=$('#flisten');a.style.display=id?'':'none';if(id)a.href=audioUrl(id);soundInfo($('#fsinfo'),k)};
   $('#fsound').onchange=paintSnd;paintSnd();
   $$('.chip').forEach(b=>b.onclick=()=>{const t=$('#freq');t.value=(t.value?t.value.replace(/\s*$/,'. '):'')+b.dataset.q;t.focus()});
@@ -838,14 +841,14 @@ function rvRedo(){
 
 /* ---------- sons : contrôle musique/voix + lecture de l'aperçu ---------- */
 let sndUrl=null;
-function soundInfo(el,key){
+function soundInfo(el,key,pid='fplay'){
   if(!el)return;const s=S.sounds[key];if(sndUrl){URL.revokeObjectURL(sndUrl);sndUrl=null}
   if(!s){el.innerHTML='';return}
   const c=s.checked;const pc=x=>Math.round((+x||0)*100)+' %';
   let h=s.blocked?`<span class="ko">Son bloqué : ${esc(s.blocked)}</span>`:c?(c.method=='numpy'||c.music==null?`<span class="note">Contrôle approximatif (${esc(c.date)}) : écoute l'aperçu pour juger toi-même musique ou voix</span>`:`<span class="ok">Vérifié le ${esc(c.date)} : ${pc(c.music)} de musique, ${pc(c.speech)} de voix</span>`):'<span class="note">Pas encore vérifié (musique ou voix ?). Lance « Chercher des sons » dans Réglages.</span>';
-  if(c?.preview)h+='<button class="btn" type="button" id="fplay">▶ Écouter l\'aperçu (30 s)</button>';
+  if(c?.preview)h+='<button class="btn" type="button" id="'+pid+'">▶ Écouter l\'aperçu (30 s)</button>';
   el.innerHTML=h;
-  if($('#fplay'))$('#fplay').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Chargement…';
+  if($('#'+pid))$('#'+pid).onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Chargement…';
     try{const r=await GH.api('contents/'+c.preview,{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)throw new Error('GitHub '+r.status);
       sndUrl=URL.createObjectURL(await r.blob());b.outerHTML=`<audio controls autoplay src="${sndUrl}"></audio>`}
     catch(err){b.disabled=false;b.textContent='▶ Écouter l\'aperçu (30 s)';toast('Aperçu indisponible : '+err.message)}}
