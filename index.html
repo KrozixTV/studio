@@ -144,7 +144,11 @@ svg text{fill:var(--mute);font:12px Archivo}
 .rv .rvbar .no{color:#ff8a80;border-color:#ff8a8088}
 .rv .vol{display:flex;gap:10px;align-items:center;padding:8px 14px 0;background:#000;font:700 13px "Archivo",sans-serif}
 .rv .vol input{flex:1;min-width:0;accent-color:var(--red);height:32px}.rv .vol output{min-width:3.4em;text-align:right}
-.rv .pp{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:#000a;border:2px solid #fff;display:grid;place-items:center;font-size:36px;opacity:0;pointer-events:none;z-index:2;transition:opacity .25s}
+.rv .ib svg,.rv .pp svg{display:block;fill:currentColor}.rv .ib svg.st{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:square}
+.rv .ctl{display:flex;gap:10px;align-items:center;padding:8px 14px 0;background:#000;font:700 12px "Archivo",sans-serif}
+.rv .ctl .ib{width:40px;height:40px;flex:none}.rv .ctl input{flex:1;min-width:0;accent-color:#fff;height:32px}.rv .ctl output{min-width:5.6em;text-align:right;font-variant-numeric:tabular-nums}
+.rv .vol svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
+.rv .pp{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;background:#000b;border:2px solid #fff;display:grid;place-items:center;opacity:0;pointer-events:none;z-index:2;transition:opacity .25s}
 .rv .pp.on{opacity:1}
 .rv .done{height:100%;display:grid;place-content:center;text-align:center;padding:24px;gap:14px}
 .rv .done h2{font:800 34px/1 "Archivo",sans-serif;margin:0}
@@ -710,10 +714,19 @@ async function rvPreview(p){
   return RV.cache[path];
 }
 function rvSave(msg,change){RV.chain=(RV.chain||Promise.resolve()).then(()=>commit(msg,change)).catch(()=>{});return RV.chain}
+const IC={
+ play:'<svg viewBox="0 0 24 24" width="24" height="24"><path d="M7 4v16l13-8z"/></svg>',
+ pause:'<svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+ x:'<svg class="st" viewBox="0 0 24 24" width="22" height="22"><path d="M5 5l14 14M19 5L5 19"/></svg>',
+ up:'<svg class="st" viewBox="0 0 24 24" width="22" height="22"><path d="M5 15l7-7 7 7"/></svg>',
+ down:'<svg class="st" viewBox="0 0 24 24" width="22" height="22"><path d="M5 9l7 7 7-7"/></svg>',
+ snd:'<svg class="st" viewBox="0 0 24 24" width="22" height="22"><path d="M4 9h4l5-4v14l-5-4H4zM16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/></svg>',
+ mute:'<svg class="st" viewBox="0 0 24 24" width="22" height="22"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></svg>'};
+const rvT=t=>{t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
 const rvSlide=(p,i)=>{
   const d=parseAt(p.publish_at);const snd=S.sounds[p.sound];const c=snd?.checked;
   const sline=p.sound?`♪ ${esc(snd?.title||p.sound)}${snd?.blocked?` <span class="ko">(bloqué : ${esc(snd.blocked)})</span>`:c&&c.method=='ina'?` · ${Math.round((c.music||0)*100)} % musique`:c?' · contrôle approximatif':''}`:'Son de la vidéo';
-  return `<section class="sl" data-i="${i}"><video playsinline webkit-playsinline muted loop preload="none" data-src="${esc(p.video_url)}"></video><div class="badge"></div><div class="pp"></div><div class="tap">Touche pour le son</div>
+  return `<section class="sl" data-i="${i}"><video playsinline webkit-playsinline muted loop preload="none" data-src="${esc(p.video_url)}"></video><div class="badge"></div><div class="pp">${IC.play}</div><div class="tap">Touche pour le son</div>
     <div class="info"><b>${esc(title(p).slice(0,90))}</b><div>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))} à ${hm(d)} · ${(p.networks||['instagram']).map(n=>({instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'}[n]||n)).join(' · ')}</div><div>${sline}</div>${p.sound&&!c?.preview?'<div class="ko">Pas d\'aperçu du son : tu ne l\'entends pas ici</div>':''}</div></section>`;
 };
 function openReview(){
@@ -721,8 +734,9 @@ function openReview(){
   RV.dec={};RV.idx=-1;RV.muted=store.get('ms.rvmute')=='1';
   const el=document.createElement('div');el.className='rv';el.id='rv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Validation des réels');
   el.innerHTML=`<div class="feed" id="rvf">${RV.q.map(rvSlide).join('')}<section class="sl" data-i="${RV.q.length}"><div class="done"><h2>Tout est passé en revue.</h2><p id="rvsum"></p><button class="btn y" id="rvend" type="button">Fermer</button></div></section></div>
-    <div class="top"><button class="ib" id="rvx" aria-label="Fermer">×</button><span class="n" id="rvn"></span><button class="ib" id="rvp" aria-label="Réel précédent">↑</button><button class="ib" id="rvnx" aria-label="Réel suivant">↓</button><button class="ib" id="rvm" aria-label="Son"></button></div>
-    <div class="vol" id="rvv"><span>🎵 Musique</span><input type="range" id="rvvr" min="0" max="100" step="1" aria-label="Volume de la musique"><output id="rvvo"></output></div>
+    <div class="top"><button class="ib" id="rvx" aria-label="Fermer">${IC.x}</button><span class="n" id="rvn"></span><button class="ib" id="rvp" aria-label="Réel précédent">${IC.up}</button><button class="ib" id="rvnx" aria-label="Réel suivant">${IC.down}</button><button class="ib" id="rvm" aria-label="Son"></button></div>
+    <div class="ctl" id="rvc"><button class="ib" id="rvpl" type="button" aria-label="Lecture / pause">${IC.pause}</button><input type="range" id="rvsk" min="0" max="1000" value="0" aria-label="Position dans la vidéo"><output id="rvtm">0:00</output></div>
+    <div class="vol" id="rvv"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z"/></svg><span>Musique</span><input type="range" id="rvvr" min="0" max="100" step="1" aria-label="Volume de la musique"><output id="rvvo"></output></div>
     <div class="rvbar" id="rvb"><button class="no" id="rvno" type="button">Refuser</button><button id="rvredo" type="button">Refaire</button><button class="ok" id="rvok" type="button">Valider</button></div>
     <audio id="rva" preload="auto" loop></audio>`;
   document.body.append(el);document.documentElement.style.overflow='hidden';
@@ -733,8 +747,24 @@ function openReview(){
   $('#rvp').onclick=()=>rvGo(-1);$('#rvnx').onclick=()=>rvGo(1);
   $('#rvm').onclick=()=>{RV.muted=!RV.muted;store.set('ms.rvmute',RV.muted?'1':'0');rvSound()};
   $('#rvok').onclick=rvValidate;$('#rvno').onclick=rvReject;$('#rvredo').onclick=rvRedo;
-  RV.f.addEventListener('click',e=>{const v=e.target.closest('video');if(!v)return;const pp=v.parentNode.querySelector('.pp');clearTimeout(RV.ppt);
-    if(v.paused){v.play().catch(()=>{});rvSound();pp.textContent='▶';pp.classList.add('on');RV.ppt=setTimeout(()=>pp.classList.remove('on'),700)}else{v.pause();RV.a.pause();pp.textContent='⏸';pp.classList.add('on')}});
+  const vid=()=>RV.idx<RV.q.length?rvVid(RV.idx):null;
+  RV.toggle=()=>{const v=vid();if(!v)return;if(v.paused){v.play().catch(()=>{});rvSound()}else{v.pause();RV.a.pause()}};
+  RV.f.addEventListener('click',e=>{if(e.target.closest('button,input,.sheet'))return;if(e.target.closest('.sl')&&!e.target.closest('.done'))RV.toggle()});
+  $('#rvpl').onclick=RV.toggle;
+  /* Lecture / pause / position : on suit la vidéo affichée, la musique suit la vidéo. */
+  const upd=()=>{const v=vid();if(!v)return;const pp=v.parentNode.querySelector('.pp');
+    $('#rvpl').innerHTML=v.paused?IC.play:IC.pause;pp.innerHTML=v.paused?IC.play:IC.pause;
+    if(v.paused&&v.readyState>0)pp.classList.add('on');else{pp.classList.remove('on')}
+    if(!RV.seeking&&v.duration){$('#rvsk').value=Math.round(v.currentTime/v.duration*1000)}
+    $('#rvtm').textContent=rvT(v.currentTime)+' / '+rvT(v.duration)};
+  ['timeupdate','play','pause','loadedmetadata','seeked'].forEach(t=>RV.f.addEventListener(t,e=>{if(e.target!==vid())return;
+    if(t=='timeupdate'){if(e.target.currentTime<(RV.lt||0)-0.5&&RV.a.getAttribute('src'))RV.a.currentTime=0;RV.lt=e.target.currentTime}
+    upd()},true));
+  const sk=$('#rvsk');
+  sk.oninput=()=>{const v=vid();if(!v||!v.duration)return;RV.seeking=true;v.currentTime=sk.value/1000*v.duration;RV.lt=v.currentTime;
+    if(RV.a.duration)RV.a.currentTime=v.currentTime%RV.a.duration;$('#rvtm').textContent=rvT(v.currentTime)+' / '+rvT(v.duration)};
+  sk.onchange=()=>{RV.seeking=false;upd()};
+  RV.upd=upd;
   /* Curseur de volume : échelle 0-100 de l'API Instagram, plus fine dans les bas (2 = très discret). Enregistré dans le réel, utilisé au rendu. */
   const vr=$('#rvvr');
   vr.oninput=()=>{const p=RV.q[RV.idx];if(!p)return;p.audio_volume=Math.round(100*Math.pow(vr.value/100,2));$('#rvvo').textContent=p.audio_volume;RV.a.volume=p.audio_volume/100};
@@ -757,7 +787,7 @@ function rvActive(i){
   if(i===RV.idx||!RV.el)return;RV.idx=i;
   const n=RV.q.length;const done=Object.keys(RV.dec).length;
   $('#rvn').textContent=i<n?`${i+1} / ${n}${done?` · ${done} fait${done>1?'s':''}`:''}`:'Terminé';
-  $('#rvb').style.visibility=$('#rvv').style.visibility=i<n?'visible':'hidden';
+  $('#rvb').style.visibility=$('#rvv').style.visibility=$('#rvc').style.visibility=i<n?'visible':'hidden';
   if(i<n){const a=+(RV.q[i].audio_volume??100);$('#rvvr').value=Math.round(100*Math.sqrt(a/100));$('#rvvo').textContent=a}
   if(i>=n){const c={ok:0,no:0,redo:0};Object.values(RV.dec).forEach(x=>c[x]++);$('#rvsum').textContent=`${c.ok} validé${c.ok>1?'s':''}, ${c.redo} à refaire, ${c.no} refusé${c.no>1?'s':''}${n-done?`, ${n-done} sans décision`:''}.`}
   $$('#rvf .sl video').forEach(v=>{const j=+v.closest('.sl').dataset.i;
@@ -769,11 +799,11 @@ function rvActive(i){
   RV.a.pause();RV.a.removeAttribute('src');RV.a.load();
   if(i<n){const p=RV.q[i];rvPreview(p).then(url=>{if(RV.idx!==i||!RV.el)return;if(url){RV.a.src=url;RV.a.currentTime=0}rvSound()});
     const nx=RV.q[i+1];if(nx)rvPreview(nx)}
-  rvSound();
+  RV.lt=0;rvSound();setTimeout(()=>RV.upd&&RV.upd(),300);
 }
 /* Réglage du son du réel affiché : la vidéo (si elle a de la voix) et l'aperçu de la musique, jamais deux fois la même chose. */
 function rvSound(){
-  const i=RV.idx,p=RV.q[i];const m=$('#rvm');if(!m)return;m.textContent=RV.muted?'🔇':'🔊';if(!p)return;
+  const i=RV.idx,p=RV.q[i];const m=$('#rvm');if(!m)return;m.innerHTML=RV.muted?IC.mute:IC.snd;if(!p)return;
   const v=rvVid(i);const vv=+(p.video_volume??0)/100,av=+(p.audio_volume??100)/100;
   if(v){v.volume=Math.min(1,vv);v.muted=RV.muted||vv==0;
     const tap=v.parentNode.querySelector('.tap');
