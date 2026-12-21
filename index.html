@@ -122,22 +122,27 @@ svg text{fill:var(--mute);font:12px Archivo}
 .cover{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:14px}
 .score .br{grid-template-columns:minmax(0,1fr) 80px}.score .br .v{font-size:18px}
 .snd2{display:grid;gap:6px;margin-top:6px}.snd2 .ok{color:var(--ok,#1f7a3d)}.snd2 .ko{color:var(--red)}.snd2 audio{width:100%;height:36px}
-.rv{position:fixed;inset:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column;touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
-.rv .stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
-.rv video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
-.rv .top{position:absolute;top:0;left:0;right:0;display:flex;gap:10px;align-items:center;padding:max(12px,env(safe-area-inset-top)) 12px 28px;background:linear-gradient(#000a,#0000);z-index:2}
-.rv .top .n{flex:1;font:700 14px "Archivo",sans-serif;letter-spacing:.04em}
+.rv{position:fixed;inset:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
+.rv .feed{flex:1;min-height:0;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.rv .feed::-webkit-scrollbar{display:none}
+.rv .sl{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;background:#000;overflow:hidden}
+.rv .sl video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.rv .top{position:absolute;top:0;left:0;right:0;display:flex;gap:10px;align-items:center;padding:max(12px,env(safe-area-inset-top)) 12px 28px;background:linear-gradient(#000a,#0000);z-index:3;pointer-events:none}
+.rv .top>*{pointer-events:auto}
+.rv .top .n{flex:1;font:700 14px "Archivo",sans-serif;letter-spacing:.04em;text-shadow:0 1px 3px #000}
 .rv .ib{width:44px;height:44px;border:2px solid #fff6;background:#0007;color:#fff;font-size:20px;line-height:1;display:grid;place-items:center}
-.rv .info{position:absolute;left:0;right:0;bottom:0;padding:48px 14px 14px;background:linear-gradient(#0000,#000c);z-index:2;pointer-events:none}
+.rv .info{position:absolute;left:0;right:0;bottom:0;padding:48px 14px 14px;background:linear-gradient(#0000,#000c);pointer-events:none}
 .rv .info b{display:block;font:800 20px/1.15 "Archivo",sans-serif;margin-bottom:6px;font-variation-settings:"wdth" 110}
 .rv .info div{font-size:13px;opacity:.9;margin-top:3px}.rv .info .ko{color:#ff8a80}
+.rv .badge{position:absolute;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 56px);padding:6px 12px;font:800 14px "Archivo",sans-serif;background:#000b;border:2px solid #fff;display:none}
+.rv .badge.ok{display:block;border-color:#4ade80;color:#4ade80}.rv .badge.no{display:block;border-color:#ff8a80;color:#ff8a80}.rv .badge.redo{display:block;border-color:#fcd34d;color:#fcd34d}
+.rv .tap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 16px;background:#000b;border:2px solid #fff;font-weight:700;font-size:14px;display:none;pointer-events:none}
+.rv .tap.on{display:block}
 .rv .rvbar{display:flex;gap:8px;padding:10px 12px max(12px,env(safe-area-inset-bottom));background:#000}
 .rv .rvbar button{flex:1;min-height:56px;font:800 16px "Archivo",sans-serif;border:2px solid #fff6;background:none;color:#fff}
 .rv .rvbar .ok{background:var(--red);border-color:var(--red);flex:1.4}
 .rv .rvbar .no{color:#ff8a80;border-color:#ff8a8088}
-.rv .hint{position:absolute;left:0;right:0;top:50%;text-align:center;font-size:44px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:3}
-.rv .hint.on{opacity:.9}
-.rv .done{margin:auto;text-align:center;padding:24px;display:grid;gap:14px;max-width:420px}
+.rv .done{height:100%;display:grid;place-content:center;text-align:center;padding:24px;gap:14px}
 .rv .done h2{font:800 34px/1 "Archivo",sans-serif;margin:0}
 .rv .sheet{position:absolute;left:0;right:0;bottom:0;background:#121311;border-top:2px solid #fff;padding:14px 14px max(14px,env(safe-area-inset-bottom));display:grid;gap:10px;z-index:5}
 .rv .sheet textarea{width:100%;min-height:80px;background:#000;color:#fff;border:2px solid #fff6;padding:10px;font:16px "Archivo",sans-serif}
@@ -689,88 +694,104 @@ function settings(){
 }
 
 /* ---------- validation plein écran, façon Reels ---------- */
-const RV={q:[],i:0,sound:null,cache:{},stats:{ok:0,no:0,redo:0},busy:false};
+/* Un fil vertical natif (scroll-snap) : une page par réel, on glisse avant / arrière comme sur Instagram.
+   Seuls le réel affiché et ses voisins sont chargés ; un seul son (l'aperçu) joue à la fois. */
+const RV={q:[],cache:{},dec:{},idx:0,busy:false,muted:false};
 const rvQueue=()=>S.schedule.posts.filter(p=>!p.approved&&!p.rejected&&p.status!='published'&&!openReqs(p).length&&p.video_url&&parseAt(p.publish_at)>new Date(Date.now()-36e5*24)).sort((a,b)=>a.publish_at<b.publish_at?-1:1);
 async function rvPreview(p){
   const s=S.sounds[p.sound];const path=s?.checked?.preview;if(!path)return null;
-  if(RV.cache[path])return RV.cache[path];
-  try{const r=await GH.api('contents/'+path,{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)return null;return RV.cache[path]=URL.createObjectURL(await r.blob())}catch{return null}
+  if(RV.cache[path]!==undefined)return RV.cache[path];
+  RV.cache[path]=null;
+  try{const r=await GH.api('contents/'+path,{headers:{Accept:'application/vnd.github.raw+json'}});if(r.ok)RV.cache[path]=URL.createObjectURL(await r.blob())}catch{}
+  return RV.cache[path];
 }
-function rvSave(msg,change){RV.chain=(RV.chain||Promise.resolve()).then(()=>commit(msg,change)).catch(()=>{})}
-function openReview(){
-  RV.q=rvQueue();if(!RV.q.length){toast('Rien à valider : tout est déjà passé en revue');return}
-  RV.i=0;RV.stats={ok:0,no:0,redo:0};RV.muted=store.get('ms.rvmute')=='1';RV.total=RV.q.length;
-  const el=document.createElement('div');el.className='rv';el.id='rv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Validation des réels');
-  el.innerHTML=`<div class="stage"><video id="rvv" playsinline webkit-playsinline preload="auto"></video><audio id="rva" preload="auto" loop></audio>
-    <div class="top"><button class="ib" id="rvx" aria-label="Fermer">×</button><span class="n" id="rvn"></span><button class="ib" id="rvp" aria-label="Réel précédent">‹</button><button class="ib" id="rvm" aria-label="Son"></button></div>
-    <div class="hint" id="rvh"></div><div class="info" id="rvi"></div></div>
-    <div class="rvbar" id="rvb"><button class="no" id="rvno">Refuser</button><button id="rvredo">Refaire</button><button class="ok" id="rvok">Valider</button></div>`;
-  document.body.append(el);document.documentElement.style.overflow='hidden';
-  RV.el=el;RV.v=$('#rvv');RV.a=$('#rva');
-  const v=RV.v;v.onended=()=>{v.currentTime=0;if(RV.a.src)RV.a.currentTime=0;v.play().catch(()=>{});if(RV.a.src&&!RV.muted)RV.a.play().catch(()=>{})};
-  v.onclick=()=>{if(v.paused){v.play();if(RV.a.src&&!RV.muted)RV.a.play().catch(()=>{})}else{v.pause();RV.a.pause()}};
-  $('#rvx').onclick=closeReview;$('#rvp').onclick=()=>rvGo(-1);
-  $('#rvm').onclick=()=>{RV.muted=!RV.muted;store.set('ms.rvmute',RV.muted?'1':'0');rvAudio()};
-  $('#rvok').onclick=rvValidate;$('#rvno').onclick=rvReject;$('#rvredo').onclick=rvRedo;
-  let y0=null,x0=0;
-  el.addEventListener('touchstart',e=>{if(e.target.closest('.sheet,.bar,.ib'))return y0=null;y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
-  el.addEventListener('touchend',e=>{if(y0==null)return;const t=e.changedTouches[0],dy=t.clientY-y0,dx=t.clientX-x0;y0=null;if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)*1.3)rvGo(1)},{passive:true});
-  RV.key=e=>{if(e.target.closest?.('textarea'))return;if(e.key=='Escape')closeReview();else if(e.key=='ArrowDown'||e.key=='ArrowUp'||e.key=='ArrowRight')rvGo(1);else if(e.key=='ArrowLeft')rvGo(-1);else if(e.key=='v'||e.key=='Enter')rvValidate()};
-  addEventListener('keydown',RV.key);
-  rvShow();
-}
-function closeReview(){
-  if(!RV.el)return;removeEventListener('keydown',RV.key);RV.v.pause();RV.a.pause();RV.v.removeAttribute('src');RV.v.load();RV.el.remove();RV.el=null;document.documentElement.style.overflow='';
-  render();
-}
-function rvAudio(){
-  const m=$('#rvm');if(!m)return;const p=RV.q[RV.i];if(!p)return;
-  const vv=+(p.video_volume??0),av=+(p.audio_volume??100);
-  RV.v.muted=RV.muted||vv==0;RV.v.volume=Math.min(1,vv/100);
-  RV.a.volume=Math.min(1,av/100);
-  m.textContent=RV.muted?'🔇':'🔊';
-  if(RV.muted||!RV.a.src)RV.a.pause();else RV.a.play().catch(()=>{});
-}
-async function rvShow(){
-  const p=RV.q[RV.i];const box=RV.el;if(!box)return;
-  if(!p){const st=RV.stats;box.querySelector('.stage').innerHTML=`<div class="done"><h2>Tout est passé en revue.</h2><p>${st.ok} validé${st.ok>1?'s':''}, ${st.redo} à refaire, ${st.no} refusé${st.no>1?'s':''}${RV.q.length?`, ${RV.q.length} passé${RV.q.length>1?'s':''} sans décision`:''}.</p><button class="btn y" id="rvend">Fermer</button></div>`;$('#rvb').style.display='none';$('#rvend').onclick=closeReview;return}
-  $('#rvn').textContent=`${Math.min(RV.i+1,RV.q.length)} / ${RV.q.length}`;
+function rvSave(msg,change){RV.chain=(RV.chain||Promise.resolve()).then(()=>commit(msg,change)).catch(()=>{});return RV.chain}
+const rvSlide=(p,i)=>{
   const d=parseAt(p.publish_at);const snd=S.sounds[p.sound];const c=snd?.checked;
   const sline=p.sound?`♪ ${esc(snd?.title||p.sound)}${snd?.blocked?` <span class="ko">(bloqué : ${esc(snd.blocked)})</span>`:c&&c.method=='ina'?` · ${Math.round((c.music||0)*100)} % musique`:c?' · contrôle approximatif':''}`:'Son de la vidéo';
-  $('#rvi').innerHTML=`<b>${esc(title(p).slice(0,90))}</b><div>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))} à ${hm(d)} · ${(p.networks||['instagram']).map(n=>({instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'}[n]||n)).join(' · ')}</div><div>${sline}</div>${p.sound&&!c?.preview?'<div class="ko">Pas d\'aperçu du son : tu ne l\'entends pas ici</div>':''}`;
-  const v=RV.v,a=RV.a;v.pause();a.pause();v.src=p.video_url;a.removeAttribute('src');a.load();
-  rvAudio();v.currentTime=0;v.play().catch(()=>{});
-  const url=await rvPreview(p);if(RV.q[RV.i]!==p||!RV.el)return;
-  if(url){a.src=url;a.currentTime=0;rvAudio();RV.v.currentTime=0}
-  const nx=RV.q[RV.i+1];if(nx)rvPreview(nx);
+  return `<section class="sl" data-i="${i}"><video playsinline webkit-playsinline muted loop preload="none" data-src="${esc(p.video_url)}"></video><div class="badge"></div><div class="tap">Touche pour le son</div>
+    <div class="info"><b>${esc(title(p).slice(0,90))}</b><div>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))} à ${hm(d)} · ${(p.networks||['instagram']).map(n=>({instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'}[n]||n)).join(' · ')}</div><div>${sline}</div>${p.sound&&!c?.preview?'<div class="ko">Pas d\'aperçu du son : tu ne l\'entends pas ici</div>':''}</div></section>`;
+};
+function openReview(){
+  RV.q=rvQueue();if(!RV.q.length){toast('Rien à valider : tout est déjà passé en revue');return}
+  RV.dec={};RV.idx=-1;RV.muted=store.get('ms.rvmute')=='1';
+  const el=document.createElement('div');el.className='rv';el.id='rv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Validation des réels');
+  el.innerHTML=`<div class="feed" id="rvf">${RV.q.map(rvSlide).join('')}<section class="sl" data-i="${RV.q.length}"><div class="done"><h2>Tout est passé en revue.</h2><p id="rvsum"></p><button class="btn y" id="rvend" type="button">Fermer</button></div></section></div>
+    <div class="top"><button class="ib" id="rvx" aria-label="Fermer">×</button><span class="n" id="rvn"></span><button class="ib" id="rvp" aria-label="Réel précédent">↑</button><button class="ib" id="rvnx" aria-label="Réel suivant">↓</button><button class="ib" id="rvm" aria-label="Son"></button></div>
+    <div class="rvbar" id="rvb"><button class="no" id="rvno" type="button">Refuser</button><button id="rvredo" type="button">Refaire</button><button class="ok" id="rvok" type="button">Valider</button></div>
+    <audio id="rva" preload="auto" loop></audio>`;
+  document.body.append(el);document.documentElement.style.overflow='hidden';
+  RV.el=el;RV.f=$('#rvf');RV.a=$('#rva');
+  /* Débloque la lecture avec son sur iOS : ce clic est le geste de l'utilisateur. */
+  try{RV.a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';RV.a.play().catch(()=>{})}catch{}
+  $('#rvx').onclick=closeReview;$('#rvend').onclick=closeReview;
+  $('#rvp').onclick=()=>rvGo(-1);$('#rvnx').onclick=()=>rvGo(1);
+  $('#rvm').onclick=()=>{RV.muted=!RV.muted;store.set('ms.rvmute',RV.muted?'1':'0');rvSound()};
+  $('#rvok').onclick=rvValidate;$('#rvno').onclick=rvReject;$('#rvredo').onclick=rvRedo;
+  RV.f.addEventListener('click',e=>{const v=e.target.closest('video');if(!v)return;if(v.paused){v.play().catch(()=>{});rvSound()}else{v.pause();RV.a.pause()}});
+  RV.io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting&&en.intersectionRatio>=.6)rvActive(+en.target.dataset.i)})},{root:RV.f,threshold:[.6]});
+  $$('#rvf .sl').forEach(x=>RV.io.observe(x));
+  RV.key=e=>{if(e.target.closest?.('textarea'))return;if(e.key=='Escape')closeReview();else if(e.key=='ArrowDown'||e.key=='ArrowRight')rvGo(1);else if(e.key=='ArrowUp'||e.key=='ArrowLeft')rvGo(-1);else if(e.key=='Enter')rvValidate()};
+  addEventListener('keydown',RV.key);
+  rvActive(0);
 }
-function rvGo(dir){
-  if(RV.busy)return;const n=RV.i+dir;if(n<0||n>RV.q.length)return;
-  RV.i=n;rvShow();
+function closeReview(){
+  if(!RV.el)return;removeEventListener('keydown',RV.key);RV.io.disconnect();RV.a.pause();RV.a.removeAttribute('src');
+  $$('#rvf video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});RV.el.remove();RV.el=null;document.documentElement.style.overflow='';
+  render();
 }
-function rvFlash(t){const h=$('#rvh');if(!h)return;h.textContent=t;h.classList.add('on');setTimeout(()=>h.classList.remove('on'),500)}
-function rvAdvance(t){rvFlash(t);RV.q.splice(RV.i,1);setTimeout(rvShow,180)}
+function rvGo(d){const n=RV.idx+d;if(n<0||n>RV.q.length||!RV.f)return;RV.f.scrollTo({top:n*RV.f.clientHeight,behavior:'smooth'})}
+function rvVid(i){return RV.f.querySelector(`.sl[data-i="${i}"] video`)}
+/* Le réel affiché : on charge lui + voisins, on décharge le reste, on lance image + son. */
+function rvActive(i){
+  if(i===RV.idx||!RV.el)return;RV.idx=i;
+  const n=RV.q.length;const done=Object.keys(RV.dec).length;
+  $('#rvn').textContent=i<n?`${i+1} / ${n}${done?` · ${done} fait${done>1?'s':''}`:''}`:'Terminé';
+  $('#rvb').style.visibility=i<n?'visible':'hidden';
+  if(i>=n){const c={ok:0,no:0,redo:0};Object.values(RV.dec).forEach(x=>c[x]++);$('#rvsum').textContent=`${c.ok} validé${c.ok>1?'s':''}, ${c.redo} à refaire, ${c.no} refusé${c.no>1?'s':''}${n-done?`, ${n-done} sans décision`:''}.`}
+  $$('#rvf .sl video').forEach(v=>{const j=+v.closest('.sl').dataset.i;
+    if(Math.abs(j-i)<=1){if(!v.getAttribute('src')){v.src=v.dataset.src;v.preload=j==i?'auto':'metadata';v.load()}else if(j==i)v.preload='auto'}
+    else if(v.getAttribute('src')){v.pause();v.removeAttribute('src');v.load()}
+    if(j!=i)v.pause()});
+  const v=i<n?rvVid(i):null;if(v){v.currentTime=0;v.play().catch(()=>{})}
+  RV.a.pause();RV.a.removeAttribute('src');RV.a.load();
+  if(i<n){const p=RV.q[i];rvPreview(p).then(url=>{if(RV.idx!==i||!RV.el)return;if(url){RV.a.src=url;RV.a.currentTime=0}rvSound()});
+    const nx=RV.q[i+1];if(nx)rvPreview(nx)}
+  rvSound();
+}
+/* Réglage du son du réel affiché : la vidéo (si elle a de la voix) et l'aperçu de la musique, jamais deux fois la même chose. */
+function rvSound(){
+  const i=RV.idx,p=RV.q[i];const m=$('#rvm');if(!m)return;m.textContent=RV.muted?'🔇':'🔊';if(!p)return;
+  const v=rvVid(i);const vv=+(p.video_volume??0)/100,av=+(p.audio_volume??100)/100;
+  if(v){v.volume=Math.min(1,vv);v.muted=RV.muted||vv==0;
+    const tap=v.parentNode.querySelector('.tap');
+    if(!v.muted){const pr=v.play();if(pr)pr.then(()=>tap.classList.remove('on')).catch(()=>{v.muted=true;v.play().catch(()=>{});tap.classList.add('on');v.addEventListener('click',()=>{v.muted=false;tap.classList.remove('on')},{once:true})})}}
+  RV.a.volume=Math.min(1,av);
+  if(RV.muted||!RV.a.getAttribute('src'))RV.a.pause();else RV.a.play().catch(()=>{});
+}
+function rvMark(i,k,label){RV.dec[RV.q[i].id]=k;const b=RV.f.querySelector(`.sl[data-i="${i}"] .badge`);b.className='badge '+k;b.textContent=label;
+  const done=Object.keys(RV.dec).length;$('#rvn').textContent=`${i+1} / ${RV.q.length} · ${done} fait${done>1?'s':''}`}
+function rvNext(){setTimeout(()=>rvGo(1),250)}
 function rvValidate(){
-  const p=RV.q[RV.i];if(!p||RV.busy)return;const id=p.id,at=nowParis();RV.stats.ok++;
-  rvSave(`Validation ${id}`,sc=>{patchPost(id,{approved:true,approved_at:at,rejected:undefined})(sc);const q=sc.posts.find(x=>x.id==id);(q?.changes||[]).forEach(c=>{if(c.status!='done'){c.status='done';c.reply=c.reply||'validé tel quel'}})});
-  RV.chain.then(()=>publishSoon([id]));
-  rvAdvance('✓');
+  const i=RV.idx,p=RV.q[i];if(!p||RV.busy)return;const id=p.id,at=nowParis();
+  rvSave(`Validation ${id}`,sc=>{patchPost(id,{approved:true,approved_at:at,rejected:undefined})(sc);const q=sc.posts.find(x=>x.id==id);(q?.changes||[]).forEach(c=>{if(c.status!='done'){c.status='done';c.reply=c.reply||'validé tel quel'}})}).then(()=>publishSoon([id]));
+  rvMark(i,'ok','Validé ✓');rvNext();
 }
 function rvReject(){
-  const p=RV.q[RV.i];if(!p||RV.busy)return;const id=p.id;RV.stats.no++;
-  rvSave(`Refus ${id}`,patchPost(id,{approved:false,rejected:true}));rvAdvance('×');
+  const i=RV.idx,p=RV.q[i];if(!p||RV.busy)return;const id=p.id;
+  rvSave(`Refus ${id}`,patchPost(id,{approved:false,rejected:true}));rvMark(i,'no','Refusé');rvNext();
 }
 function rvRedo(){
-  const p=RV.q[RV.i];if(!p||RV.busy||$('#rvs'))return;RV.busy=true;RV.v.pause();RV.a.pause();
+  const i=RV.idx,p=RV.q[i];if(!p||RV.busy||$('#rvs'))return;RV.busy=true;const v=rvVid(i);v&&v.pause();RV.a.pause();
   const sh=document.createElement('div');sh.className='sheet';sh.id='rvs';
   sh.innerHTML=`<b>Qu'est-ce qui ne va pas ? (facultatif)</b><div class="chips">${QUICK.map(q=>`<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div><textarea id="rvt" placeholder="Ex. : un son plus calme, une autre accroche…"></textarea><div class="row"><button type="button" id="rvc">Annuler</button><button type="button" class="ok" id="rvs2">Demander la modif</button></div>`;
-  RV.el.append(sh);
-  const close=()=>{sh.remove();RV.busy=false;if(RV.q[RV.i]===p){RV.v.play().catch(()=>{});rvAudio()}};
+  RV.el.append(sh);RV.f.style.overflowY='hidden';
+  const close=()=>{sh.remove();RV.busy=false;RV.f.style.overflowY='scroll';if(RV.idx===i){v&&v.play().catch(()=>{});rvSound()}};
   sh.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const t=$('#rvt');t.value=(t.value?t.value.replace(/\s*$/,'. '):'')+b.dataset.q});
   $('#rvc').onclick=close;
-  $('#rvs2').onclick=()=>{const text=$('#rvt').value.trim()||'À refaire (pas de précision)';const id=p.id,req={text,at:nowParis(),status:'open'};RV.stats.redo++;
+  $('#rvs2').onclick=()=>{const text=$('#rvt').value.trim()||'À refaire (pas de précision)';const id=p.id,req={text,at:nowParis(),status:'open'};
     rvSave(`Demande de modif ${id}`,sc=>{const q=sc.posts.find(x=>x.id==id);if(!q)return;(q.changes=q.changes||[]).push(structuredClone(req));q.approved=false;delete q.rejected});
-    sh.remove();RV.busy=false;rvAdvance('↺')};
+    rvMark(i,'redo','À refaire');close();rvNext()};
 }
 
 /* ---------- sons : contrôle musique/voix + lecture de l'aperçu ---------- */
