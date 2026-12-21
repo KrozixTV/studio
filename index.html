@@ -142,6 +142,14 @@ svg text{fill:var(--mute);font:12px Archivo}
 .rv .rvbar button{flex:1;min-height:56px;font:800 16px "Archivo",sans-serif;border:2px solid #fff6;background:none;color:#fff}
 .rv .rvbar .ok{background:var(--red);border-color:var(--red);flex:1.4}
 .rv .rvbar .no{color:#ff8a80;border-color:#ff8a8088}
+.tts{position:fixed;inset:0;z-index:70;background:var(--bg,#f6f5f0);color:var(--ink,#121311);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tts .in{max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 28px;display:grid;gap:14px}
+.tts h2{font:800 26px/1 "Archivo",sans-serif;margin:0}.tts .acc{display:flex;gap:12px;align-items:center;border:2px solid currentColor;padding:10px}
+.tts .av{width:48px;height:48px;border-radius:50%;background:#121311;color:#f6f5f0;display:grid;place-items:center;font:800 18px "Archivo",sans-serif;overflow:hidden;flex:none}
+.tts video{width:100%;max-height:46vh;background:#000;object-fit:contain}.tts textarea{width:100%;min-height:110px;font:16px "Archivo",sans-serif;padding:10px;border:2px solid currentColor;background:transparent;color:inherit}
+.tts fieldset{border:2px solid currentColor;padding:10px;display:grid;gap:8px;margin:0}.tts legend{font-weight:800;padding:0 6px}
+.tts label.o{display:flex;gap:10px;align-items:center;min-height:44px;font-size:16px}.tts input[type=radio],.tts input[type=checkbox]{width:22px;height:22px;accent-color:#e0342a}
+.tts .btn{min-height:56px;font-size:17px}.tts .btn[disabled]{opacity:.45}.tts small{opacity:.75}
 .ttbox{border:2px solid var(--ink,#121311);padding:12px;display:grid;gap:10px}.ttbox .btn{min-height:56px;font-size:17px}.ttsnd b{display:block;margin-bottom:6px}
 .rv .vol{display:flex;gap:10px;align-items:center;padding:8px 14px 0;background:#000;font:700 13px "Archivo",sans-serif}
 .rv .vol input{flex:1;min-width:0;accent-color:var(--red);height:32px}.rv .vol output{min-width:3.4em;text-align:right}
@@ -533,7 +541,7 @@ function openPost(id){
   const at=String(p.publish_at).replace(' ','T');const poll=p.poll||[];const dis=done?'disabled':'';
   $('#dtitle').textContent=title(p).slice(0,48)||p.id;
   $('#dbody').innerHTML=`${p.video_url&&S.mode=='github'?`<div class="thumb"><video src="${esc(p.video_url)}" controls muted playsinline preload="metadata"></video></div>${done?'':`<div class="cover"><span>Couverture Instagram : image à <b id="fcovt">${((p.thumb_offset_ms??1000)/1000).toFixed(1).replace('.',',')} s</b></span><button class="btn" type="button" id="fcov">Prendre l'image affichée</button></div>`}`:thumb(p)}
-    ${(p.networks||[]).includes('tiktok')?`<div class="f ttbox"><span class="lab">TikTok : légende + son à coller</span><button class="btn y" type="button" id="fttbig">Copier la légende TikTok</button>${p.sound?`<div class="ttsnd"><b>♪ ${esc(S.sounds[p.sound]?.title||p.sound)}</b><div id="ttsi"></div></div>`:'<span class="note">Pas de son choisi pour ce réel.</span>'}<span class="note">TikTok ne permet pas de préremplir un brouillon : copie ici, colle dans TikTok, ajoute le son.</span></div>`:''}
+    ${(p.networks||[]).includes('tiktok')?`<div class="f ttbox"><span class="lab">TikTok : légende + son à coller</span><button class="btn y" type="button" id="fttbig">Copier la légende TikTok</button>${p.sound?`<div class="ttsnd"><b>♪ ${esc(S.sounds[p.sound]?.title||p.sound)}</b><div id="ttsi"></div></div>`:'<span class="note">Pas de son choisi pour ce réel.</span>'}<button class="btn" type="button" id="fttpub">Écran de publication TikTok…</button><span class="note">TikTok ne permet pas de préremplir un brouillon : copie ici, colle dans TikTok, ajoute le son.</span></div>`:''}
     <div class="meta"><span class="pill ${cl}" style="justify-self:start">${l}</span><div class="big">${esc(parseAt(p.publish_at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</div><div>${esc(at.slice(11,16))} · heure de Paris</div><div class="nets" style="margin:0">${nets(p)}</div>${p.video_url?'<button class="btn" id="fbig" type="button" style="justify-self:start">Voir en grand</button>':''}${p.permalink?`<a href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir sur Instagram</a>`:''}${p.results?.tiktok?.status=='done'?'<a href="https://www.tiktok.com/" target="_blank" rel="noopener">Ouvrir TikTok (brouillon à finir)</a>':''}${p.results?.youtube?.id?`<a href="https://studio.youtube.com/video/${esc(p.results.youtube.id)}/edit" target="_blank" rel="noopener">Ouvrir dans YouTube Studio</a>`:''}${st?`<div class="note"><b>${fmt(st.views)}</b> vues · ${fmt(st.saved)} enreg. · ${fmt(st.shares)} partages${+st.reels_skip_rate?` · skip ${esc(Math.round(+st.reels_skip_rate))} %`:''}</div>`:''}${Object.entries(p.results||{}).map(([n,r])=>`<div class="note">${esc(n)} : ${r.status=='done'?(r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">en ligne</a>`:esc(r.note||'envoyé')):esc(r.error||'en attente')}</div>`).join('')}</div>
     ${done?(()=>{const sc=scoreRows(score48(p));return sc?`<div class="f"><span class="lab">Tableau des scores</span>${sc}</div>`:''})():''}
     ${p.error?`<div class="errbox">${esc(p.error)}</div>`:''}${p.network_error?`<div class="errbox">En ligne sur Instagram, mais : ${esc(p.network_error)}</div>`:''}${p.addon_error?`<div class="errbox">Sondage refusé par Instagram, le réel est parti sans : ${esc(p.addon_error)}</div>`:''}
@@ -567,7 +575,7 @@ function openPost(id){
       if($('#fcov'))$('#fcov').onclick=()=>{cov=Math.round(v.currentTime*1000);$('#fcovt').textContent=(cov/1000).toFixed(1).replace('.',',')+' s';toast('Couverture choisie : enregistre pour la garder')}}
     S.cov=()=>cov}
   const ttcopy=async()=>{const t=$('#ftt').value.trim()||$('#fcap').value;try{await navigator.clipboard.writeText(t);toast('Légende TikTok copiée')}catch{toast('Copie impossible : sélectionne le texte à la main')}};
-  $('#fttcopy').onclick=ttcopy;if($('#fttbig'))$('#fttbig').onclick=ttcopy;if($('#ttsi')&&p.sound)soundInfo($('#ttsi'),p.sound,'ttplay');
+  $('#fttcopy').onclick=ttcopy;if($('#fttbig'))$('#fttbig').onclick=ttcopy;if($('#fttpub'))$('#fttpub').onclick=()=>ttScreen(p,false);if($('#ttsi')&&p.sound)soundInfo($('#ttsi'),p.sound,'ttplay');
   const paintSnd=()=>{const k=$('#fsound').value,id=audioId(k),a=$('#flisten');a.style.display=id?'':'none';if(id)a.href=audioUrl(id);soundInfo($('#fsinfo'),k)};
   $('#fsound').onchange=paintSnd;paintSnd();
   $$('.chip').forEach(b=>b.onclick=()=>{const t=$('#freq');t.value=(t.value?t.value.replace(/\s*$/,'. '):'')+b.dataset.q;t.focus()});
@@ -894,7 +902,39 @@ async function enablePush(){
   finally{notifUI()}
 }
 /* Lien #reel=<id> (depuis une notification) : ouvre la fiche du reel par-dessus le planning. */
+/* Écran de publication TikTok (exigé par TikTok avant chaque envoi) : compte, confidentialité sans défaut, interactions décochées, accord musique. */
+function ttScreen(p,demo){
+  if($('#tts'))return;
+  const el=document.createElement('div');el.className='tts';el.id='tts';el.setAttribute('role','dialog');el.setAttribute('aria-label','Publier sur TikTok');
+  const cap=p.tt_caption||p.caption||'';
+  el.innerHTML=`<div class="in"><h2>Publier sur TikTok</h2>
+    <div class="acc"><div class="av">mp</div><div><b>@mericpando</b><br><small>Compte TikTok relié</small></div></div>
+    ${demo?'<small>Démonstration : rien n\'est envoyé.</small>':''}
+    <video src="${esc(p.video_url||'')}" controls playsinline muted preload="metadata"></video>
+    <div><label for="ttc"><b>Légende</b></label><textarea id="ttc" maxlength="2200">${esc(cap)}</textarea></div>
+    <fieldset><legend>Qui peut voir cette vidéo ? (obligatoire)</legend>
+      <label class="o"><input type="radio" name="ttp" value="PUBLIC_TO_EVERYONE"> Public</label>
+      <label class="o"><input type="radio" name="ttp" value="MUTUAL_FOLLOW_FRIENDS"> Amis</label>
+      <label class="o"><input type="radio" name="ttp" value="SELF_ONLY"> Privé (moi uniquement)</label></fieldset>
+    <fieldset><legend>Autoriser les autres à</legend>
+      <label class="o"><input type="checkbox" id="ttcm"> Commenter</label>
+      <label class="o"><input type="checkbox" id="ttdu"> Faire un duo</label>
+      <label class="o"><input type="checkbox" id="ttst"> Faire un stitch</label></fieldset>
+    <small>By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a>.</small>
+    <button class="btn y" id="ttgo" type="button" disabled>Publier sur TikTok</button>
+    <button class="btn" id="ttx" type="button">Fermer</button></div>`;
+  document.body.append(el);document.documentElement.style.overflow='hidden';
+  const shut=()=>{el.remove();document.documentElement.style.overflow='';if(location.hash=='#tiktok')history.replaceState(null,'','#planning')};
+  $('#ttx').onclick=shut;
+  const go=$('#ttgo');el.querySelectorAll('[name=ttp]').forEach(i=>i.onchange=()=>{go.disabled=false});
+  go.onclick=async()=>{const priv=el.querySelector('[name=ttp]:checked')?.value;if(!priv)return;
+    if(demo){toast('Démonstration : rien n\'est envoyé');shut();return}
+    const opt={privacy:priv,comment:$('#ttcm').checked,duet:$('#ttdu').checked,stitch:$('#ttst').checked,caption:$('#ttc').value,confirmed_at:nowParis()};
+    go.disabled=true;const ok=await commit('Envoi TikTok demandé '+p.id,patchPost(p.id,{tt_options:opt,tt_caption:opt.caption}));
+    if(ok!==false){toast('Envoi TikTok demandé');shut()}else go.disabled=false};
+}
 function goReel(h){
+  if(h=='#tiktok'){const q=S.schedule?.posts?.find(x=>x.video_url)||{id:'demo',video_url:'https://krozixtv.github.io/studio/media/aperture-B-cone-de-lumiere.mp4',caption:'Démo : légende modifiable. #fujifilm'};ttScreen(q,true);return true}
   const m=String(h||'').match(/^#reel=(.+)$/);if(!m||S.mode=='none')return false;
   let id=m[1];try{id=decodeURIComponent(id)}catch{}
   history.replaceState(null,'','#planning');render();
@@ -940,7 +980,7 @@ async function freshStats(){
 }
 if(location.search)history.replaceState(null,'',location.pathname+location.hash);
 /* À l'ouverture : toujours sur le planning (sauf lien vers un reel, ouvert une fois chargé). */
-let REEL0=location.hash.startsWith('#reel=')?location.hash:'';
+let REEL0=location.hash.startsWith('#reel=')||location.hash=='#tiktok'?location.hash:'';
 if(GH.ok()&&location.hash!='#planning')history.replaceState(null,'','#planning');
 /* Service worker : notifications seulement, sans cache. Clic sur une notification avec le studio déjà ouvert : on recharge et on ouvre le reel. */
 if('serviceWorker' in navigator&&location.protocol=='https:'){
