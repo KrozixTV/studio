@@ -121,6 +121,7 @@ svg text{fill:var(--mute);font:12px Archivo}
 .hrl{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;font-size:10px;color:var(--mute);text-align:center;margin-top:4px}
 .cover{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:14px}
 .score .br{grid-template-columns:minmax(0,1fr) 80px}.score .br .v{font-size:18px}
+.snd2{display:grid;gap:6px;margin-top:6px}.snd2 .ok{color:var(--ok,#1f7a3d)}.snd2 .ko{color:var(--red)}.snd2 audio{width:100%;height:36px}
 .bars{display:grid;gap:14px;border-top:2px solid var(--rule);padding-top:16px}
 .br{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:12px;align-items:center}
 .br a{color:inherit;text-decoration:none;font-size:15px;font-weight:700}
@@ -505,7 +506,7 @@ function openPost(id){
       <button class="btn" id="fsendreq" type="button">Envoyer la demande</button>
       <span class="note">Le réel repasse en brouillon : il ne partira pas tant que tu ne l'as pas revalidé.</span></div>
     <div class="row2"><div class="f"><label for="fat">Date et heure</label><input id="fat" type="datetime-local" value="${esc(at.slice(0,16))}" ${dis}>${(()=>{const b=bestHours();return b.top.length&&!done?`<span class="note">Tes meilleures heures : ${b.top.map(hh).join(', ')}</span>`:''})()}</div>
-    <div class="f"><label for="fsound">Son Instagram</label><select id="fsound" ${dis}>${soundOpts.join('')}</select><a class="btn" id="flisten" target="_blank" rel="noopener" style="text-align:center;text-decoration:none${audioId(p.sound)?'':';display:none'}" href="${audioId(p.sound)?audioUrl(audioId(p.sound)):'#'}">♪ Écouter ce son</a><span class="note">S'ouvre dans Instagram, sur la page du son. Volume prévu : musique ${esc(p.audio_volume??100)} %, vidéo ${esc(p.video_volume??0)} %.</span></div></div>
+    <div class="f"><label for="fsound">Son Instagram</label><select id="fsound" ${dis}>${soundOpts.join('')}</select><a class="btn" id="flisten" target="_blank" rel="noopener" style="text-align:center;text-decoration:none${audioId(p.sound)?'':';display:none'}" href="${audioId(p.sound)?audioUrl(audioId(p.sound)):'#'}">♪ Écouter ce son</a><div class="snd2" id="fsinfo"></div><span class="note">S'ouvre dans Instagram, sur la page du son. Volume prévu : musique ${esc(p.audio_volume??100)} %, vidéo ${esc(p.video_volume??0)} %.</span></div></div>
     <div class="f"><span class="lab">Réseaux</span><div class="checks">${Object.keys(NETS).map(n=>`<label class="chk"><input type="checkbox" name="net" value="${n}" ${(p.networks||['instagram']).includes(n)?'checked':''} ${dis}>${n=='instagram'?'Instagram':n=='tiktok'?'TikTok (brouillon)':'YouTube Shorts'}</label>`).join('')}</div></div>
     <div class="f"><span class="lab">Instagram</span><div class="checks"><label class="chk"><input type="checkbox" id="ftrial" ${p.trial!==false?'checked':''} ${dis}>Réel d'essai</label><label class="chk"><input type="checkbox" id="fauto" ${p.trial_strategy=='SS_PERFORMANCE'?'checked':''} ${dis}>Partager aux abonnés s'il marche</label></div></div>
     <div class="f"><label for="fcap">Légende</label><textarea id="fcap" ${dis}>${esc(p.caption)}</textarea></div>
@@ -527,7 +528,8 @@ function openPost(id){
       if($('#fcov'))$('#fcov').onclick=()=>{cov=Math.round(v.currentTime*1000);$('#fcovt').textContent=(cov/1000).toFixed(1).replace('.',',')+' s';toast('Couverture choisie : enregistre pour la garder')}}
     S.cov=()=>cov}
   $('#fttcopy').onclick=async()=>{const t=$('#ftt').value.trim()||$('#fcap').value;try{await navigator.clipboard.writeText(t);toast('Légende TikTok copiée')}catch{toast('Copie impossible : sélectionne le texte à la main')}};
-  $('#fsound').onchange=()=>{const id=audioId($('#fsound').value),a=$('#flisten');a.style.display=id?'':'none';if(id)a.href=audioUrl(id)};
+  const paintSnd=()=>{const k=$('#fsound').value,id=audioId(k),a=$('#flisten');a.style.display=id?'':'none';if(id)a.href=audioUrl(id);soundInfo($('#fsinfo'),k)};
+  $('#fsound').onchange=paintSnd;paintSnd();
   $$('.chip').forEach(b=>b.onclick=()=>{const t=$('#freq');t.value=(t.value?t.value.replace(/\s*$/,'. '):'')+b.dataset.q;t.focus()});
   $('#fsendreq').onclick=async()=>{const text=$('#freq').value.trim();if(!text){$('#freq').focus();return}
     const req={text,at:nowParis(),status:'open'};const f=done?{}:{approved:false};
@@ -647,6 +649,7 @@ function settings(){
   $('#view').innerHTML=`<div class="head"><h1><span class="t1">Réglages</span><p>Le studio lit et écrit le planning dans ton dépôt GitHub privé. La publication, elle, tourne toute seule, même ordi éteint.</p></h1></div>
   <div class="set tile"><div class="f"><span class="lab">Thème</span><div class="seg" style="margin:0">${Object.entries(THEME_L).map(([k,l])=>`<button type="button" data-th="${k}" aria-pressed="${t==k}">${l}${k=='auto'?' (comme le téléphone)':''}</button>`).join('')}</div></div></div>
   <div class="set tile sec"><div class="f" id="notif"><span class="lab">Notifications</span></div></div>
+  <div class="set tile sec"><div class="f"><span class="lab">Sons</span><p class="note">Cherche des sons tendance, ne garde que de la vraie musique (les voix sont écartées) et ajoute un aperçu à écouter dans la fiche de chaque reel. Ça se fait aussi tout seul chaque lundi.</p><button class="btn y" type="button" id="fsons">Chercher des sons</button></div></div>
   <form class="set tile sec" id="setf" method="post" action="#planning">
   <div class="f"><span class="lab">1. Créer ton jeton (une seule fois, valable 1 an)</span>
   <a class="btn y" id="newtok" href="https://github.com/settings/personal-access-tokens/new?name=mp%20studio&description=Studio%20mericpando%20%28planning%29&expires_in=366&contents=write&actions=write" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Créer mon jeton sur GitHub</a>
@@ -656,9 +659,30 @@ function settings(){
   <p class="note">Quand ton iPhone propose d'enregistrer le mot de passe, accepte : la prochaine fois, il le remplira tout seul avec Face ID (il est aussi dans Réglages &gt; Mots de passe). Le jeton ne quitte pas ton appareil, il sert seulement à parler à ton dépôt.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn y" type="submit">3. Enregistrer et charger</button><button class="btn" type="button" id="sforget">Oublier cet appareil</button></div></form>`;
   $$('[data-th]').forEach(b=>b.onclick=()=>{store.set('ms.theme',b.dataset.th);applyTheme();settings()});
-  notifUI();
+  notifUI();$('#fsons').onclick=e=>findSounds(e.target);
   $('#setf').onsubmit=async e=>{e.preventDefault();store.set('ms.repo',$('#srepo').value.trim());store.set('ms.token',$('#stok').value.trim());keepStorage();await boot();if(S.authFailed){toast('Ce jeton ne marche pas : vérifie qu\'il a accès à mericpando-studio');location.hash='reglages';settings();return}location.hash='planning'};
   $('#sforget').onclick=()=>{store.set('ms.repo','');store.set('ms.token','');toast('Oublié');settings()};
+}
+
+/* ---------- sons : contrôle musique/voix + lecture de l'aperçu ---------- */
+let sndUrl=null;
+function soundInfo(el,key){
+  if(!el)return;const s=S.sounds[key];if(sndUrl){URL.revokeObjectURL(sndUrl);sndUrl=null}
+  if(!s){el.innerHTML='';return}
+  const c=s.checked;const pc=x=>Math.round((+x||0)*100)+' %';
+  let h=s.blocked?`<span class="ko">Son bloqué : ${esc(s.blocked)}</span>`:c?`<span class="ok">Vérifié le ${esc(c.date)} : ${pc(c.music)} de musique, ${pc(c.speech)} de voix</span>`:'<span class="note">Pas encore vérifié (musique ou voix ?). Lance « Chercher des sons » dans Réglages.</span>';
+  if(c?.preview)h+='<button class="btn" type="button" id="fplay">▶ Écouter l\'aperçu (30 s)</button>';
+  el.innerHTML=h;
+  if($('#fplay'))$('#fplay').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Chargement…';
+    try{const r=await GH.api('contents/'+c.preview,{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)throw new Error('GitHub '+r.status);
+      sndUrl=URL.createObjectURL(await r.blob());b.outerHTML=`<audio controls autoplay src="${sndUrl}"></audio>`}
+    catch(err){b.disabled=false;b.textContent='▶ Écouter l\'aperçu (30 s)';toast('Aperçu indisponible : '+err.message)}}
+}
+async function findSounds(btn){
+  if(S.mode!='github'){toast('Relie d\'abord le studio à GitHub');return}
+  btn.disabled=true;const r=await GH.dispatch('sons.yml');
+  toast(r=='ok'?'Recherche lancée : compte 10 à 20 min, puis tire vers le bas':r=='forbidden'?'Le jeton n\'a pas la permission Actions : recrée-le ci-dessus':'GitHub n\'a pas pu lancer la recherche');
+  if(r=='ok')setTimeout(()=>refresh(true),15*60e3);btn.disabled=false;
 }
 
 /* ---------- notifications (Web Push, studio sur l'écran d'accueil) ---------- */
