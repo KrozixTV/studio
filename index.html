@@ -142,6 +142,10 @@ svg text{fill:var(--mute);font:12px Archivo}
 .rv .rvbar button{flex:1;min-height:56px;font:800 16px "Archivo",sans-serif;border:2px solid #fff6;background:none;color:#fff}
 .rv .rvbar .ok{background:var(--red);border-color:var(--red);flex:1.4}
 .rv .rvbar .no{color:#ff8a80;border-color:#ff8a8088}
+.carw{position:relative;background:#000;aspect-ratio:4/5;max-height:62vh;width:100%}.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}.car::-webkit-scrollbar{display:none}
+.car img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center;scroll-snap-stop:always;background:#000;-webkit-user-drag:none}
+.cin{position:absolute;left:10px;top:10px;background:#000b;color:#fff;padding:4px 9px;font:700 13px "Archivo",sans-serif;pointer-events:none}
+.rv .sl .carw{height:100%;max-height:none;aspect-ratio:auto}.rv .sl .cin{top:calc(max(12px,env(safe-area-inset-top)) + 62px);left:12px;font-size:14px}
 .tts{position:fixed;inset:0;z-index:70;background:var(--bg,#f6f5f0);color:var(--ink,#121311);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .tts .in{max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 28px;display:grid;gap:14px}
 .tts h2{font:800 26px/1 "Archivo",sans-serif;margin:0}.tts .acc{display:flex;gap:12px;align-items:center;border:2px solid currentColor;padding:10px}
@@ -420,7 +424,10 @@ async function refresh(quiet){checkUpdate();try{await load()}catch(e){toast(e.me
 const openReqs=p=>(p.changes||[]).filter(c=>c.status!='done');
 const status=p=>p.status=='published'?['Publié','ok','p']:p.status=='error'?['Erreur','err','e']:p.status=='late'?['En retard','err','e']:p.status=='check'?['À vérifier sur Instagram','err','e']:openReqs(p).length?['Modif demandée','chg','c']:p.approved?['Validé','v','v']:p.rejected?['Refusé','err','e']:['Brouillon','',''];
 const nets=p=>(p.networks||['instagram']).map(n=>NETS[n]?`<span class="net ${NETS[n][0]}" title="${n}">${NETS[n][1]}</span>`:'').join('');
-const thumb=p=>p.thumb?`<div class="thumb" style="background-image:url('${esc(p.thumb)}')"></div>`:p.video_url?`<div class="thumb"><video src="${esc(p.video_url)}#t=1" preload="metadata" muted playsinline></video></div>`:'<div class="thumb"></div>';
+const isCar=p=>p.type=='carousel'&&Array.isArray(p.slides)&&p.slides.length>0;
+const carView=p=>`<div class="carw"><div class="car">${p.slides.map((u,k)=>`<img src="${esc(u)}" alt="Image ${k+1}" loading="${k<2?'eager':'lazy'}" draggable="false">`).join('')}</div><span class="cin">1 / ${p.slides.length}</span></div>`;
+addEventListener('scroll',e=>{const c=e.target;if(c&&c.classList&&c.classList.contains('car')&&c.clientWidth){const i=Math.min(c.children.length-1,Math.round(c.scrollLeft/c.clientWidth));const b=c.parentNode.querySelector('.cin');if(b)b.textContent=`${i+1} / ${c.children.length}`}},true);
+const thumb=p=>isCar(p)&&!p.thumb?`<div class="thumb" style="background-image:url('${esc(p.slides[0])}')"></div>`:p.thumb?`<div class="thumb" style="background-image:url('${esc(p.thumb)}')"></div>`:p.video_url?`<div class="thumb"><video src="${esc(p.video_url)}#t=1" preload="metadata" muted playsinline></video></div>`:'<div class="thumb"></div>';
 const title=p=>(p.caption||p.id||'').split('\n')[0];
 const mondayOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -540,7 +547,7 @@ function openPost(id){
   if(p.sound&&!S.sounds[p.sound])soundOpts.push(`<option selected value="${esc(p.sound)}">Son ${esc(p.sound)}</option>`);
   const at=String(p.publish_at).replace(' ','T');const poll=p.poll||[];const dis=done?'disabled':'';
   $('#dtitle').textContent=title(p).slice(0,48)||p.id;
-  $('#dbody').innerHTML=`${p.video_url&&S.mode=='github'?`<div class="thumb"><video src="${esc(p.video_url)}" controls muted playsinline preload="metadata"></video></div>${done?'':`<div class="cover"><span>Couverture Instagram : image à <b id="fcovt">${((p.thumb_offset_ms??1000)/1000).toFixed(1).replace('.',',')} s</b></span><button class="btn" type="button" id="fcov">Prendre l'image affichée</button></div>`}`:thumb(p)}
+  $('#dbody').innerHTML=`${isCar(p)?carView(p):p.video_url&&S.mode=='github'?`<div class="thumb"><video src="${esc(p.video_url)}" controls muted playsinline preload="metadata"></video></div>${done?'':`<div class="cover"><span>Couverture Instagram : image à <b id="fcovt">${((p.thumb_offset_ms??1000)/1000).toFixed(1).replace('.',',')} s</b></span><button class="btn" type="button" id="fcov">Prendre l'image affichée</button></div>`}`:thumb(p)}
     ${(p.networks||[]).includes('tiktok')?`<div class="f ttbox"><span class="lab">TikTok : légende + son à coller</span><button class="btn y" type="button" id="fttbig">Copier la légende TikTok</button>${p.sound?`<div class="ttsnd"><b>♪ ${esc(S.sounds[p.sound]?.title||p.sound)}</b><div id="ttsi"></div></div>`:'<span class="note">Pas de son choisi pour ce réel.</span>'}<button class="btn" type="button" id="fttpub">Écran de publication TikTok…</button><span class="note">TikTok ne permet pas de préremplir un brouillon : copie ici, colle dans TikTok, ajoute le son.</span></div>`:''}
     <div class="meta"><span class="pill ${cl}" style="justify-self:start">${l}</span><div class="big">${esc(parseAt(p.publish_at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</div><div>${esc(at.slice(11,16))} · heure de Paris</div><div class="nets" style="margin:0">${nets(p)}</div>${p.video_url?'<button class="btn" id="fbig" type="button" style="justify-self:start">Voir en grand</button>':''}${p.permalink?`<a href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir sur Instagram</a>`:''}${p.results?.tiktok?.status=='done'?'<a href="https://www.tiktok.com/" target="_blank" rel="noopener">Ouvrir TikTok (brouillon à finir)</a>':''}${p.results?.youtube?.id?`<a href="https://studio.youtube.com/video/${esc(p.results.youtube.id)}/edit" target="_blank" rel="noopener">Ouvrir dans YouTube Studio</a>`:''}${st?`<div class="note"><b>${fmt(st.views)}</b> vues · ${fmt(st.saved)} enreg. · ${fmt(st.shares)} partages${+st.reels_skip_rate?` · skip ${esc(Math.round(+st.reels_skip_rate))} %`:''}</div>`:''}${Object.entries(p.results||{}).map(([n,r])=>`<div class="note">${esc(n)} : ${r.status=='done'?(r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">en ligne</a>`:esc(r.note||'envoyé')):esc(r.error||'en attente')}</div>`).join('')}</div>
     ${done?(()=>{const sc=scoreRows(score48(p));return sc?`<div class="f"><span class="lab">Tableau des scores</span>${sc}</div>`:''})():''}
@@ -717,7 +724,7 @@ function settings(){
 /* Un fil vertical natif (scroll-snap) : une page par réel, on glisse avant / arrière comme sur Instagram.
    Seuls le réel affiché et ses voisins sont chargés ; un seul son (l'aperçu) joue à la fois. */
 const RV={q:[],cache:{},dec:{},idx:0,busy:false,muted:false};
-const rvQueue=()=>S.schedule.posts.filter(p=>!p.approved&&!p.rejected&&p.status!='published'&&!openReqs(p).length&&p.video_url&&parseAt(p.publish_at)>new Date(Date.now()-36e5*24)).sort((a,b)=>a.publish_at<b.publish_at?-1:1);
+const rvQueue=()=>S.schedule.posts.filter(p=>!p.approved&&!p.rejected&&p.status!='published'&&!openReqs(p).length&&(p.video_url||isCar(p))&&parseAt(p.publish_at)>new Date(Date.now()-36e5*24)).sort((a,b)=>a.publish_at<b.publish_at?-1:1);
 async function rvPreview(p){
   const s=S.sounds[p.sound];const path=s?.checked?.preview;if(!path)return null;
   if(RV.cache[path]!==undefined)return RV.cache[path];
@@ -739,8 +746,8 @@ const IC={
 const rvT=t=>{t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
 const rvSlide=(p,i)=>{
   const d=parseAt(p.publish_at);const snd=S.sounds[p.sound];const c=snd?.checked;
-  const sline=p.sound?`♪ ${esc(snd?.title||p.sound)}${snd?.blocked?` <span class="ko">(bloqué : ${esc(snd.blocked)})</span>`:c&&c.method=='ina'?` · ${Math.round((c.music||0)*100)} % musique`:c?' · contrôle approximatif':''}`:'Son de la vidéo';
-  return `<section class="sl" data-i="${i}"><video playsinline webkit-playsinline muted loop preload="none" data-src="${esc(p.video_url)}"></video><div class="badge"></div><div class="pp">${IC.play}</div><div class="tap">Touche pour le son</div>
+  const sline=isCar(p)?'Carrousel : '+p.slides.length+' images':p.sound?`♪ ${esc(snd?.title||p.sound)}${snd?.blocked?` <span class="ko">(bloqué : ${esc(snd.blocked)})</span>`:c&&c.method=='ina'?` · ${Math.round((c.music||0)*100)} % musique`:c?' · contrôle approximatif':''}`:(isCar(p)?'Carrousel : '+p.slides.length+' images':'Son de la vidéo');
+  return `<section class="sl" data-i="${i}">${isCar(p)?carView(p):`<video playsinline webkit-playsinline muted loop preload="none" data-src="${esc(p.video_url)}"></video>`}<div class="badge"></div><div class="pp">${IC.play}</div><div class="tap">Touche pour le son</div>
     <div class="info"><b>${esc(title(p).slice(0,90))}</b><div>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))} à ${hm(d)} · ${(p.networks||['instagram']).map(n=>({instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'}[n]||n)).join(' · ')}</div><div>${sline}</div>${RV_MUSIC&&p.sound&&!c?.preview?'<div class="ko">Pas d\'aperçu du son : tu ne l\'entends pas ici</div>':''}</div></section>`;
 };
 function openReview(){
@@ -802,6 +809,7 @@ function rvActive(i){
   const n=RV.q.length;const done=Object.keys(RV.dec).length;
   $('#rvn').textContent=i<n?`${i+1} / ${n}${done?` · ${done} fait${done>1?'s':''}`:''}`:'Terminé';
   $('#rvb').style.visibility=$('#rvv').style.visibility=$('#rvc').style.visibility=i<n?'visible':'hidden';
+  if(i<n&&isCar(RV.q[i]))$('#rvc').style.visibility='hidden';
   if(i<n){const a=+(RV.q[i].audio_volume??100);$('#rvvr').value=Math.round(100*Math.sqrt(a/100));$('#rvvo').textContent=a}
   if(i>=n){const c={ok:0,no:0,redo:0};Object.values(RV.dec).forEach(x=>c[x]++);$('#rvsum').textContent=`${c.ok} validé${c.ok>1?'s':''}, ${c.redo} à refaire, ${c.no} refusé${c.no>1?'s':''}${n-done?`, ${n-done} sans décision`:''}.`}
   $$('#rvf .sl video').forEach(v=>{const j=+v.closest('.sl').dataset.i;
