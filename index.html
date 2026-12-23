@@ -68,6 +68,7 @@ main{max-width:1400px;margin:auto;padding:28px 16px 80px}
 .card{display:grid;grid-template-columns:54px 1fr;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 2px}
 .card:hover .c{text-decoration:underline;text-decoration-color:var(--red)}
 .thumb{aspect-ratio:9/16;background:#222 center/cover;overflow:hidden;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb video{width:100%;height:100%;object-fit:cover;display:block}
 .thumb video:fullscreen,.thumb video:-webkit-full-screen{object-fit:contain;background:#000}
 video:fullscreen{object-fit:contain!important}video:-webkit-full-screen{object-fit:contain!important}
@@ -427,7 +428,17 @@ const nets=p=>(p.networks||['instagram']).map(n=>NETS[n]?`<span class="net ${NET
 const isCar=p=>p.type=='carousel'&&Array.isArray(p.slides)&&p.slides.length>0;
 const carView=p=>`<div class="carw"><div class="car">${p.slides.map((u,k)=>`<img src="${esc(u)}" alt="Image ${k+1}" loading="${k<2?'eager':'lazy'}" draggable="false">`).join('')}</div><span class="cin">1 / ${p.slides.length}</span></div>`;
 addEventListener('scroll',e=>{const c=e.target;if(c&&c.classList&&c.classList.contains('car')&&c.clientWidth){const i=Math.min(c.children.length-1,Math.round(c.scrollLeft/c.clientWidth));const b=c.parentNode.querySelector('.cin');if(b)b.textContent=`${i+1} / ${c.children.length}`}},true);
-const thumb=p=>isCar(p)&&!p.thumb?`<div class="thumb" style="background-image:url('${esc(p.slides[0])}')"></div>`:p.thumb?`<div class="thumb" style="background-image:url('${esc(p.thumb)}')"></div>`:p.video_url?`<div class="thumb"><video src="${esc(p.video_url)}#t=1" preload="metadata" muted playsinline></video></div>`:'<div class="thumb"></div>';
+/* Médias hébergés dans KrozixTV/studio : image d'attente (posters/) et version légère pour la revue (rv/), faites par proxy.py. */
+const MEDIA='https://krozixtv.github.io/studio/media/';
+const mediaRel=u=>{const m=String(u||'').match(/^https:\/\/krozixtv\.github\.io\/studio\/media\/(.+\.mp4)$/);return m?m[1]:null};
+const posterUrl=p=>{const r=mediaRel(p.video_url);return r?MEDIA+'posters/'+r.slice(0,-4)+'.jpg':''};
+const rvUrl=p=>{const r=mediaRel(p.video_url);return r?MEDIA+'rv/'+r:p.video_url};
+/* Sans image d'attente, la vignette charge la vidéo seulement quand elle est visible (jamais toutes d'un coup). */
+const thumbIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){const v=en.target;thumbIO.unobserve(v);v.src=v.dataset.src}}),{rootMargin:'200px'}):null;
+const thumbWatch=()=>{document.querySelectorAll('.thumb video[data-src]:not([src])').forEach(v=>{if(thumbIO){if(!v.dataset.w){v.dataset.w=1;thumbIO.observe(v)}}else v.src=v.dataset.src})};
+addEventListener('DOMContentLoaded',()=>new MutationObserver(thumbWatch).observe(document.body,{childList:true,subtree:true}));
+function thumbFallback(img){const u=img.dataset.v;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';v.dataset.src=u+'#t=1';img.replaceWith(v);if(thumbIO)thumbIO.observe(v);else v.src=v.dataset.src}
+const thumb=p=>isCar(p)&&!p.thumb?`<div class="thumb" style="background-image:url('${esc(p.slides[0])}')"></div>`:p.thumb?`<div class="thumb" style="background-image:url('${esc(p.thumb)}')"></div>`:p.video_url?(posterUrl(p)?`<div class="thumb"><img src="${esc(posterUrl(p))}" data-v="${esc(p.video_url)}" alt="" loading="lazy" decoding="async" onerror="thumbFallback(this)"></div>`:`<div class="thumb"><video data-src="${esc(p.video_url)}#t=1" preload="none" muted playsinline></video></div>`):'<div class="thumb"></div>';
 const title=p=>(p.caption||p.id||'').split('\n')[0];
 const mondayOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -746,11 +757,13 @@ const IC={
 const rvT=t=>{t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
 const rvSlide=(p,i)=>{
   const d=parseAt(p.publish_at);const snd=S.sounds[p.sound];const c=snd?.checked;
-  const sline=isCar(p)?'Carrousel : '+p.slides.length+' images':p.sound?`♪ ${esc(snd?.title||p.sound)}${snd?.blocked?` <span class="ko">(bloqué : ${esc(snd.blocked)})</span>`:c&&c.method=='ina'?` · ${Math.round((c.music||0)*100)} % musique`:c?' · contrôle approximatif':''}`:(isCar(p)?'Carrousel : '+p.slides.length+' images':'Son de la vidéo');
-  return `<section class="sl" data-i="${i}">${isCar(p)?carView(p):`<video playsinline webkit-playsinline muted loop preload="none" data-src="${esc(p.video_url)}"></video>`}<div class="badge"></div><div class="pp">${IC.play}</div><div class="tap">Touche pour le son</div>
-    <div class="info"><b>${esc(title(p).slice(0,90))}</b><div>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))} à ${hm(d)} · ${(p.networks||['instagram']).map(n=>({instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'}[n]||n)).join(' · ')}</div><div>${sline}</div>${RV_MUSIC&&p.sound&&!c?.preview?'<div class="ko">Pas d\'aperçu du son : tu ne l\'entends pas ici</div>':''}</div></section>`;
+  const sline=isCar(p)?'Carrousel : '+p.slides.length+' images':p.sound?`♪ ${esc(snd?.title||p.sound)}${snd?.blocked?` <span class="ko">(bloqué : ${esc(snd.blocked)})</span>`:c&&c.method=='ina'?` · contrôle du son : ${Math.round((c.music||0)*100)} % musique, ${Math.round((c.speech||0)*100)} % voix`:c?' · contrôle approximatif':''}`:(isCar(p)?'Carrousel : '+p.slides.length+' images':'Son de la vidéo');
+  return `<section class="sl" data-i="${i}">${isCar(p)?carView(p):`<video playsinline webkit-playsinline muted loop preload="none" ${posterUrl(p)?`poster="${esc(posterUrl(p))}"`:''} data-src="${esc(rvUrl(p))}" data-full="${esc(p.video_url)}"></video>`}<div class="badge"></div><div class="pp">${IC.play}</div><div class="tap">Touche pour le son</div>
+    <div class="info"><b>${esc(title(p).slice(0,90))}</b><div>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))} à ${hm(d)} · ${(p.networks||['instagram']).map(n=>({instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'}[n]||n)).join(' · ')}</div><div>${sline}${p.sound&&!isCar(p)?` · volume publié ${esc(p.audio_volume??100)}`:''}</div>${RV_MUSIC&&p.sound&&!c?.preview?'<div class="ko">Pas d\'aperçu du son : tu ne l\'entends pas ici</div>':''}</div></section>`;
 };
 function openReview(){
+  /* On libère le réseau pour la vidéo : les vignettes pas encore arrivées sont abandonnées (la liste se redessine à la fermeture). */
+  document.querySelectorAll('.thumb img').forEach(i=>{if(!i.complete)i.removeAttribute('src')});
   RV.q=rvQueue();if(!RV.q.length){toast('Rien à valider : tout est déjà passé en revue');return}
   RV.dec={};RV.idx=-1;RV.muted=store.get('ms.rvmute')=='1';
   const el=document.createElement('div');el.className='rv';el.id='rv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Validation des réels');
@@ -781,6 +794,10 @@ function openReview(){
   ['timeupdate','play','pause','loadedmetadata','seeked'].forEach(t=>RV.f.addEventListener(t,e=>{if(e.target!==vid())return;
     if(t=='timeupdate'){if(e.target.currentTime<(RV.lt||0)-0.5&&RV.a.getAttribute('src'))RV.a.currentTime=0;RV.lt=e.target.currentTime}
     upd()},true));
+  /* Version légère absente : on retombe sur le fichier complet. Quand l'image courante est bien lancée, on prépare la suivante. */
+  RV.f.addEventListener('error',e=>{const v=e.target;if(v.tagName!='VIDEO'||v.dataset.fb||!v.dataset.full||v.dataset.src==v.dataset.full)return;v.dataset.fb=1;v.dataset.src=v.dataset.full;v.src=v.dataset.full;v.load();if(v===vid())v.play().catch(()=>{})},true);
+  const warm=e=>{const v=e.target;if(v.tagName!='VIDEO'||v!==vid())return;const b=v.buffered;if(v.readyState>=3&&b.length&&b.end(b.length-1)-v.currentTime>=5){const nx=rvVid(RV.idx+1);if(nx&&nx.getAttribute('src')&&nx.preload!='auto')nx.preload='auto'}};
+  ['progress','canplaythrough'].forEach(t=>RV.f.addEventListener(t,warm,true));
   const sk=$('#rvsk');
   sk.oninput=()=>{const v=vid();if(!v||!v.duration)return;RV.seeking=true;v.currentTime=sk.value/1000*v.duration;RV.lt=v.currentTime;
     if(RV.a.duration)RV.a.currentTime=v.currentTime%RV.a.duration;$('#rvtm').textContent=rvT(v.currentTime)+' / '+rvT(v.duration)};
