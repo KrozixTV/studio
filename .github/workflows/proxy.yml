@@ -1,0 +1,43 @@
+name: Médias légers
+# Pour chaque nouvelle vidéo déposée dans media/, fabrique l'image d'attente (media/posters)
+# et la version légère de la revue (media/rv). Les fichiers publiés ne sont pas touchés.
+on:
+  push:
+    branches: [main]
+    paths: ['media/**.mp4']
+  workflow_dispatch:
+    inputs:
+      names:
+        description: 'Vidéos (chemins relatifs à media/, séparés par des espaces). Vide = celles qui n ont pas encore de version légère'
+        required: false
+permissions:
+  contents: write
+concurrency: proxy
+jobs:
+  proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fabriquer posters et versions légères
+        env:
+          BEFORE: ${{ github.event.before }}
+          NAMES: ${{ github.event.inputs.names }}
+        run: |
+          set -e
+          if [ -n "$NAMES" ]; then LIST="$NAMES"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            LIST=$(git diff --name-only --diff-filter=AM "$BEFORE" "$GITHUB_SHA" -- 'media/*.mp4' 'media/**/*.mp4' | grep -v '^media/rv/' | sed 's#^media/##' | tr '\n' ' ')
+          else LIST=""; fi
+          echo "À traiter : $LIST"
+          if [ -n "$LIST" ]; then python3 tools/proxy.py media $LIST; fi
+      - name: Enregistrer
+        run: |
+          git config user.name "studio-bot"
+          git config user.email "studio-bot@users.noreply.github.com"
+          git add media/posters media/rv
+          if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
+          git commit -m "Médias légers pour la revue"
+          git pull --rebase origin main
+          git push origin HEAD:main
