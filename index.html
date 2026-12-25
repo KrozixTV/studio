@@ -207,26 +207,26 @@ details.in summary{cursor:pointer;font-weight:700;line-height:44px}
 .rv{position:fixed;inset:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
 .rv .feed{flex:1;min-height:0;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}.rv .feed::-webkit-scrollbar{display:none}
 .rv .sl{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;background:#000;overflow:hidden}
-.rv .sl video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
-.rv .top{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:calc(max(12px,env(safe-area-inset-top)) + 8px) 12px 40px;background:linear-gradient(#000a,#0000);z-index:3;pointer-events:none}.rv .top>*{pointer-events:auto}
-.rv .top .n{flex:1;font-weight:700;font-size:15px;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000}
-.rv .ib{width:46px;height:46px;border:0;border-radius:99px;background:#1213118c;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;display:grid;place-items:center;padding:0;flex:none}
+.rv .sl{display:flex;align-items:center;justify-content:center}.rv .sl:has(>video){padding-right:52px}.rv .sl>video{height:100%;width:auto;aspect-ratio:9/16;max-width:100%;object-fit:contain;background:#000;display:block}
+/* La vidéo ou le carrousel est seul sur sa zone : les boutons vivent dans la marge noire (à droite d'une vidéo, au-dessus d'un carrousel). */
+.rv .stage{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+.rv .top{position:absolute;top:0;right:0;width:52px;height:100%;display:flex;flex-direction:column;gap:6px;align-items:center;padding:2px 0;z-index:3;pointer-events:none}.rv .top>*{pointer-events:auto}
+.rv .top .n{font-weight:800;font-size:17px;line-height:1.15;text-align:center;font-variant-numeric:tabular-nums;padding:6px 0;min-height:60px}.rv .top .n small{display:block;font-weight:500;font-size:13px;opacity:.65}.rv .top .n em{display:block;font-style:normal;font-size:12px;font-weight:700;margin-top:3px}
+.rv .n .ok{color:#ff6d63}.rv .n .redo{color:#e9a43a}.rv .n .no{color:#b3afa4}
+.rv.hz .top{width:100%;height:50px;flex-direction:row;padding:0 8px}.rv.hz .top .n{flex:1;min-height:0;padding:0}.rv.hz .top .n small,.rv.hz .top .n em{display:inline;margin-left:6px}
+.rv.hz #rvm{display:none}.rv .top .dk{display:none}
+.rv .ib{width:44px;height:44px;border:0;border-radius:99px;background:#2a2b27;color:#fff;display:grid;place-items:center;padding:0;flex:none}
 .rv .ib svg,.rv .pp svg,.rv .rvbar svg{display:block;fill:currentColor}.rv svg.st{fill:none!important;stroke:currentColor;stroke-width:2.2;stroke-linecap:square}
-.rv .info{position:absolute;left:0;right:0;bottom:0;padding:70px 18px 14px;background:linear-gradient(#0000,#000d);pointer-events:none}
-.rv .info b{display:block;font:800 22px/1.12 Archivo,sans-serif;font-variation-settings:"wdth" 112;letter-spacing:-.025em;margin-bottom:7px;text-wrap:balance}
-.rv .info .when{font:italic 19px/1.2 "Instrument Serif",Georgia,serif}.rv .info .s{font-size:14px;opacity:.8;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv .info .ko{color:#ff8a80}
-.rv .badge{position:absolute;right:14px;top:calc(max(12px,env(safe-area-inset-top)) + 70px);padding:8px 14px;border-radius:99px;font-weight:800;font-size:14px;background:#121311d9;display:none}
-.rv .badge.ok,.rv .badge.no,.rv .badge.redo{display:block}.rv .badge.ok{background:var(--red)}
-.rv .tap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:99px;background:#121311d9;font-weight:700;font-size:15px;display:none;pointer-events:none}.rv .tap.on{display:block}
+.rv .ib.need{background:var(--red)}
 .rv .ctl,.rv .vol{display:flex;gap:12px;align-items:center;padding:6px 16px 0;font-weight:600;font-size:13px}
-.rv .ctl .ib{background:none;width:36px;height:40px}.rv .ctl input,.rv .vol input{flex:1;min-width:0;accent-color:#fff;height:32px}.rv .ctl output{min-width:5.8em;text-align:right;font-variant-numeric:tabular-nums;opacity:.8}
+.rv .ctl{height:32px;padding:0 14px}.rv .ctl .ib{background:none;width:32px;height:32px}.rv .ctl .ib svg{width:20px;height:20px}.rv .ctl input,.rv .vol input{flex:1;min-width:0;accent-color:#fff;height:30px}.rv .ctl .cn{display:none;flex:1;text-align:center;font-size:15px}.rv.hz .ctl>*{display:none}.rv.hz .ctl .cn{display:block}.rv .ctl output{min-width:5.8em;text-align:right;font-variant-numeric:tabular-nums;opacity:.8}
 .rv .vol svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
-.rv .rvbar{display:flex;gap:8px;padding:8px 14px max(14px,calc(env(safe-area-inset-bottom) + 4px))}
-.rv .rvbar button{min-height:62px;border:0;border-radius:99px;background:#2a2b27;color:#fff;font-weight:700;font-size:14px;flex:1;display:flex;align-items:center;justify-content:center;gap:7px;transition:transform .15s var(--ease)}
+.rv .rvbar{display:flex;gap:8px;padding:4px 12px max(8px,env(safe-area-inset-bottom))}
+.rv .rvbar button{min-height:52px;border:0;border-radius:99px;background:#2a2b27;color:#fff;font-weight:700;font-size:14px;flex:1;display:flex;align-items:center;justify-content:center;gap:7px;transition:transform .15s var(--ease)}
 .rv .rvbar button:active{transform:scale(.95)}.rv .rvbar .ok{background:var(--red);flex:1.55;font-size:18px;font-weight:800}
-.rv .pp{position:absolute;left:50%;top:46%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:99px;background:#121311a6;display:grid;place-items:center;opacity:0;pointer-events:none;z-index:2;transition:opacity .25s}.rv .pp.on{opacity:1}
-.rv .sgs{position:absolute;left:12px;right:12px;top:calc(max(12px,env(safe-area-inset-top)) - 4px);display:flex;gap:2px;z-index:4;pointer-events:none}
-.rv .sgs span{flex:1;height:4px;background:#fff4;transition:background .25s}.rv .sgs span.cur{background:#fff}.rv .sgs span.ok{background:var(--red)}.rv .sgs span.no{background:#8d8a80}.rv .sgs span.redo{background:#e9a43a}
+.rv .pp{position:absolute;left:50%;top:46%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:99px;background:#121311a6;display:grid;place-items:center;opacity:0;pointer-events:none;z-index:2;transition:opacity .25s}.rv .pp.on{opacity:1}.rv .pp.fl{animation:fl .7s ease-out}@keyframes fl{0%,45%{opacity:1}100%{opacity:0}}
+.rv .sgs{display:flex;gap:2px;padding:max(4px,env(safe-area-inset-top)) 12px 5px;pointer-events:none}
+.rv .sgs span{flex:1;height:3px;background:#fff4;transition:background .25s}.rv .sgs span.cur{background:#fff}.rv .sgs span.ok{background:var(--red)}.rv .sgs span.no{background:#8d8a80}.rv .sgs span.redo{background:#e9a43a}
 .rv .stamp{position:absolute;left:50%;top:42%;opacity:0;pointer-events:none;z-index:3;font:800 44px/1 Archivo,sans-serif;font-variation-settings:"wdth" 122;letter-spacing:-.05em;white-space:nowrap;text-shadow:0 2px 24px #0009}
 .rv .stamp::after{content:"";display:inline-block;width:.2em;height:.18em;background:var(--red);margin-left:.06em}
 .rv .stamp.go{animation:stamp .95s var(--ease) forwards}
@@ -243,7 +243,11 @@ details.in summary{cursor:pointer;font-weight:700;line-height:44px}
 .carw{position:relative;background:#000;aspect-ratio:4/5;max-height:62vh;width:100%}.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}.car::-webkit-scrollbar{display:none}
 .car img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center;scroll-snap-stop:always;background:#000;-webkit-user-drag:none}
 .cin{position:absolute;left:10px;top:10px;background:#121311d9;color:#fff;border-radius:99px;padding:6px 12px;font-weight:700;font-size:14px;pointer-events:none}
-.rv .sl .carw{height:100%;max-height:none;aspect-ratio:auto}.rv .sl .cin{top:calc(max(12px,env(safe-area-inset-top)) + 72px);left:14px}
+.rv .sl .carw{height:calc(100% - 50px);margin-top:50px;max-height:none;aspect-ratio:auto}.rv .sl .cin{display:none}
+/* Vue agrandie : l'image seule, un toucher pour revenir. */
+.rv.big .top,.rv.big .sgs,.rv.big .ctl,.rv.big .vol,.rv.big .rvbar{display:none!important}.rv.big .sl:has(>video){padding:0}.rv.big .sl .carw{height:100%;margin:0}
+.rv .shut{position:absolute;inset:0;z-index:4;background:#0008;border:0;width:100%}
+.rv .inf{max-height:78%;overflow-y:auto;align-content:start;gap:8px}.rv .inf h3{font-size:22px}.rv .inf .when{font:italic 20px/1.2 "Instrument Serif",Georgia,serif}.rv .inf .cp{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.5;margin:10px 0;user-select:text;-webkit-user-select:text}.rv .inf .s{font-size:15px;color:#c9c6bc}.rv .inf .ko{color:#ff8a80}.rv .inf .btn{background:#33342f;color:#fff;margin-top:10px}
 
 /* ---------- écran TikTok ---------- */
 .tts{position:fixed;inset:0;z-index:70;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -286,7 +290,7 @@ body.home nav#nav a{color:#f6f5f0cc}body.home nav#nav a[aria-current]{background
 .strip{position:static}.vfoot{justify-items:start}
 aside{left:auto;width:560px;transform:translateX(102%)}
 .kgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:44px 40px}.insights{grid-template-columns:1fr 1fr;gap:40px}
-.rv .feed,.rv .ctl,.rv .vol,.rv .rvbar{width:100%;max-width:560px;margin-inline:auto}.rv .sgs,.rv .top{max-width:560px;margin-inline:auto}
+.rv .stage,.rv .sgs,.rv .ctl,.rv .vol,.rv .rvbar{width:100%;max-width:560px;margin-inline:auto}.rv .top .dk{display:grid}.rv.big .stage{max-width:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
@@ -427,7 +431,7 @@ async function checkUpdate(){
     const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;
     const html=await r.text();const T='scr'+'ipt>';const i=html.indexOf('<'+T+'\n{');const j=html.indexOf('</'+T,i);
     if(i<0||j<0||!mine)return;
-    if(html.slice(i+8,j)!==mine){toast('Nouvelle version du studio…');setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()+location.hash),600)}
+    if(html.slice(i+8,j)!==mine){if(RV.el){RV.stale=true;return}toast('Nouvelle version du studio…');setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()+location.hash),600)}
   }catch{}
 }
 async function refresh(quiet){checkUpdate();try{await load()}catch(e){toast(e.message)}paintPause();render();if(!quiet)toast('À jour')}
@@ -860,6 +864,8 @@ function rvSave(msg,change){RV.chain=(RV.chain||Promise.resolve()).then(()=>comm
 /* Écoute de la musique dans la revue : coupée pour le moment (Méric, 22/12). Passer à true pour la remettre (aperçu + curseur Musique). */
 const RV_MUSIC=false;
 const IC={
+ inf:'<svg class="st" viewBox="0 0 24 24" width="22" height="22"><path d="M5 7h14M5 12h14M5 17h9"/></svg>',
+ big:'<svg class="st" viewBox="0 0 24 24" width="22" height="22"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>',
  ok:'<svg class="st" viewBox="0 0 24 24" width="24" height="24"><path d="M4 12.5l5.5 5.5L20 7"/></svg>',
  redo:'<svg class="st" viewBox="0 0 24 24" width="20" height="20"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></svg>',
  play:'<svg viewBox="0 0 24 24" width="24" height="24"><path d="M7 4v16l13-8z"/></svg>',
@@ -870,12 +876,23 @@ const IC={
  snd:'<svg class="st" viewBox="0 0 24 24" width="22" height="22"><path d="M4 9h4l5-4v14l-5-4H4zM16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/></svg>',
  mute:'<svg class="st" viewBox="0 0 24 24" width="22" height="22"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></svg>'};
 const rvT=t=>{t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
-const rvSlide=(p,i)=>{
-  const d=parseAt(p.publish_at);const snd=S.sounds[p.sound];const c=snd?.checked;
-  const sline=isCar(p)?'Carrousel : '+p.slides.length+' images':p.sound?`♪ ${esc(snd?.title||p.sound)}${snd?.blocked?` <span class="ko">(bloqué : ${esc(snd.blocked)})</span>`:c&&c.method=='ina'?` (son vérifié : ${Math.round((c.music||0)*100)} % musique)`:c?' (contrôle approximatif)':''}`:(isCar(p)?'Carrousel : '+p.slides.length+' images':'Son de la vidéo');
-  return `<section class="sl" data-i="${i}">${isCar(p)?carView(p):`<video playsinline webkit-playsinline muted loop preload="none" ${posterUrl(p)?`poster="${esc(posterUrl(p))}"`:''} data-src="${esc(rvUrl(p))}" data-full="${esc(p.video_url)}"></video>`}<div class="badge"></div><div class="stamp"></div><div class="pp">${IC.play}</div><div class="tap">Touche pour le son</div>
-    <div class="info"><b>${esc(title(p).slice(0,90))}</b><div class="when">${esc(when(d))}</div><div class="s">${(p.networks||['instagram']).map(n=>({instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'}[n]||n)).join(', ')}</div><div class="s">${sline}${p.sound&&!isCar(p)?`, volume ${esc(p.audio_volume??100)}`:''}</div>${RV_MUSIC&&p.sound&&!c?.preview?'<div class="ko">Pas d\'aperçu du son : tu ne l\'entends pas ici</div>':''}</div></section>`;
-};
+const rvSlide=(p,i)=>`<section class="sl" data-i="${i}">${isCar(p)?carView(p):`<video playsinline webkit-playsinline muted loop preload="none" ${posterUrl(p)?`poster="${esc(posterUrl(p))}"`:''} data-src="${esc(rvUrl(p))}" data-full="${esc(p.video_url)}"></video>`}<div class="stamp"></div><div class="pp">${IC.play}</div></section>`;
+/* Infos du réel : dans un volet, jamais posées sur l'image. */
+function rvInfo(){
+  const p=RV.q[RV.idx];if(!p||$('#rvi'))return;const snd=S.sounds[p.sound],c=snd?.checked;
+  const sh=document.createElement('div');sh.id='rvi';
+  sh.innerHTML=`<button class="shut" type="button" aria-label="Fermer les infos"></button><div class="sheet inf"><div class="when">${esc(when(parseAt(p.publish_at)))}</div><h3>${esc(title(p))}</h3><div class="cp">${esc(String(p.caption||'').split('\n').slice(1).join('\n').trim())}</div>
+    <div class="s">${(p.networks||['instagram']).map(n=>esc(NET_L[n]||n)).join(', ')}</div>
+    <div class="s">${isCar(p)?`Carrousel de ${p.slides.length} images`:p.sound?`♪ ${esc(snd?.title||p.sound)}${snd?.blocked?` <span class="ko">(bloqué : ${esc(snd.blocked)})</span>`:''}`:'Son de la vidéo'}</div>
+    ${p.sound&&!isCar(p)?`<div class="s">${c&&c.method=='ina'?`Son vérifié : ${Math.round((c.music||0)*100)} % musique. `:c?'Son : contrôle approximatif. ':''}Volume ${esc(p.audio_volume??100)}</div>`:''}${p.first_comment?`<div class="s">Premier commentaire : ${esc(p.first_comment)}</div>`:''}
+    <button class="btn" type="button">Fermer</button></div>`;
+  RV.el.append(sh);sh.querySelectorAll('button').forEach(b=>b.onclick=()=>sh.remove());
+}
+function rvBig(on){const i=RV.idx;RV.el.classList.toggle('big',on);RV.f.scrollTop=i*RV.f.clientHeight;if(on&&!RV.told){RV.told=1;toast('Touche l\'écran pour revenir')}}
+function rvCount(){
+  const i=RV.idx,n=RV.q.length,k=i<n?RV.dec[RV.q[i].id]:null;
+  $('#rvn').innerHTML=i<n?`${i+1}<small>sur ${n}</small>${k?`<em class="${k}">${{ok:'Validé',no:'Refusé',redo:'À refaire'}[k]}</em>`:''}`:'Fin';
+}
 function openReview(){
   close();
   /* On libère le réseau pour la vidéo : les vignettes pas encore arrivées sont abandonnées (la liste se redessine à la fermeture). */
@@ -883,10 +900,10 @@ function openReview(){
   RV.q=rvQueue();if(!RV.q.length){toast('Rien à valider : tout est déjà passé en revue');return}
   RV.dec={};RV.idx=-1;RV.muted=store.get('ms.rvmute')=='1';
   const el=document.createElement('div');el.className='rv';el.id='rv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Validation des réels');
-  el.innerHTML=`<div class="feed" id="rvf">${RV.q.map(rvSlide).join('')}<section class="sl" data-i="${RV.q.length}"><div class="done"><h2 id="rvdt"></h2><p id="rvsum"></p><div class="dsheet" id="rvds"></div><button class="btn y" id="rvend" type="button">Fermer</button></div></section></div>
-    <div class="sgs" id="rvseg">${RV.q.map((_,k)=>`<span data-k="${k}"></span>`).join('')}</div>
-    <div class="top"><button class="ib" id="rvx" aria-label="Fermer">${IC.x}</button><span class="n" id="rvn"></span><button class="ib" id="rvp" aria-label="Réel précédent">${IC.up}</button><button class="ib" id="rvnx" aria-label="Réel suivant">${IC.down}</button><button class="ib" id="rvm" aria-label="Son"></button></div>
-    <div class="ctl" id="rvc"><button class="ib" id="rvpl" type="button" aria-label="Lecture / pause">${IC.pause}</button><input type="range" id="rvsk" min="0" max="1000" value="0" aria-label="Position dans la vidéo"><output id="rvtm">0:00</output></div>
+  el.innerHTML=`<div class="sgs" id="rvseg">${RV.q.map((_,k)=>`<span data-k="${k}"></span>`).join('')}</div>
+    <div class="stage"><div class="feed" id="rvf">${RV.q.map(rvSlide).join('')}<section class="sl" data-i="${RV.q.length}"><div class="done" style="width:100%"><h2 id="rvdt"></h2><p id="rvsum"></p><div class="dsheet" id="rvds"></div><button class="btn y" id="rvend" type="button">Fermer</button></div></section></div>
+    <div class="top"><button class="ib" id="rvx" aria-label="Fermer">${IC.x}</button><span class="n" id="rvn"></span><button class="ib" id="rvin" aria-label="Voir la légende et les infos">${IC.inf}</button><button class="ib" id="rvm" aria-label="Son"></button><button class="ib" id="rvbg" aria-label="Agrandir">${IC.big}</button><button class="ib dk" id="rvp" aria-label="Réel précédent">${IC.up}</button><button class="ib dk" id="rvnx" aria-label="Réel suivant">${IC.down}</button></div></div>
+    <div class="ctl" id="rvc"><button class="ib" id="rvpl" type="button" aria-label="Lecture / pause">${IC.pause}</button><input type="range" id="rvsk" min="0" max="1000" value="0" aria-label="Position dans la vidéo"><output id="rvtm">0:00</output><span class="cn" id="rvcn"></span></div>
     <div class="vol" id="rvv" style="${RV_MUSIC?'':'display:none'}"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z"/></svg><span>Musique</span><input type="range" id="rvvr" min="0" max="100" step="1" aria-label="Volume de la musique"><output id="rvvo"></output></div>
     <div class="rvbar" id="rvb"><button class="no" id="rvno" type="button">Refuser</button><button id="rvredo" type="button">${IC.redo}Refaire</button><button class="ok" id="rvok" type="button">${IC.ok}Valider</button></div>
     <audio id="rva" preload="auto" loop></audio>`;
@@ -896,16 +913,18 @@ function openReview(){
   try{RV.a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';RV.a.play().catch(()=>{})}catch{}
   $('#rvx').onclick=closeReview;$('#rvend').onclick=()=>{const f=Object.values(RV.dec).includes('ok');closeReview();if(f){if(location.hash!='#accueil')location.hash='accueil';setTimeout(()=>$('#film')?.scrollIntoView({behavior:'smooth',block:'center'}),60)}};
   $('#rvp').onclick=()=>rvGo(-1);$('#rvnx').onclick=()=>rvGo(1);
-  $('#rvm').onclick=()=>{RV.muted=!RV.muted;store.set('ms.rvmute',RV.muted?'1':'0');rvSound()};
+  $('#rvin').onclick=rvInfo;$('#rvbg').onclick=()=>rvBig(true);
+  RV.f.addEventListener('scroll',e=>{if(e.target.classList?.contains('car'))rvCar(e.target)},true);
+  $('#rvm').onclick=()=>{const m=$('#rvm');if(m.classList.contains('need')){m.classList.remove('need');const v=vid();if(v){v.muted=false;v.play().catch(()=>{})}return}RV.muted=!RV.muted;store.set('ms.rvmute',RV.muted?'1':'0');rvSound()};
   $('#rvok').onclick=rvValidate;$('#rvno').onclick=rvReject;$('#rvredo').onclick=rvRedo;
   const vid=()=>RV.idx<RV.q.length?rvVid(RV.idx):null;
-  RV.toggle=()=>{const v=vid();if(!v)return;if(v.paused){v.play().catch(()=>{});rvSound()}else{v.pause();RV.a.pause()}};
-  RV.f.addEventListener('click',e=>{if(e.target.closest('button,input,.sheet'))return;if(e.target.closest('.sl')&&!e.target.closest('.done'))RV.toggle()});
+  RV.toggle=()=>{const v=vid();if(!v)return;const pp=v.parentNode.querySelector('.pp');pp.classList.remove('fl');void pp.offsetWidth;pp.classList.add('fl');if(v.paused){v.play().catch(()=>{});rvSound()}else{v.pause();RV.a.pause()}};
+  RV.f.addEventListener('click',e=>{if(e.target.closest('button,input,.sheet'))return;if(RV.el.classList.contains('big')){rvBig(false);return}if(e.target.closest('.sl')&&!e.target.closest('.done'))RV.toggle()});
   $('#rvpl').onclick=RV.toggle;
   /* Lecture / pause / position : on suit la vidéo affichée, la musique suit la vidéo. */
   const upd=()=>{const v=vid();if(!v)return;const pp=v.parentNode.querySelector('.pp');
     $('#rvpl').innerHTML=v.paused?IC.play:IC.pause;pp.innerHTML=v.paused?IC.play:IC.pause;
-    if(v.paused&&v.readyState>0)pp.classList.add('on');else{pp.classList.remove('on')}
+    pp.classList.toggle('on',v.paused&&v.readyState>0&&v.currentTime<.05);
     if(!RV.seeking&&v.duration){$('#rvsk').value=Math.round(v.currentTime/v.duration*1000)}
     $('#rvtm').textContent=rvT(v.currentTime)+' / '+rvT(v.duration)};
   ['timeupdate','play','pause','loadedmetadata','seeked'].forEach(t=>RV.f.addEventListener(t,e=>{if(e.target!==vid())return;
@@ -932,19 +951,20 @@ function openReview(){
 }
 function closeReview(){
   if(!RV.el)return;removeEventListener('keydown',RV.key);RV.io.disconnect();RV.a.pause();RV.a.removeAttribute('src');
-  $$('#rvf video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});RV.el.remove();RV.el=null;document.documentElement.style.overflow='';
+  $$('#rvf video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});RV.el.remove();RV.el=null;if(RV.stale){RV.stale=false;(RV.chain||Promise.resolve()).then(checkUpdate)}document.documentElement.style.overflow='';
   render();
 }
 function rvGo(d){const n=RV.idx+d;if(n<0||n>RV.q.length||!RV.f)return;RV.f.scrollTo({top:n*RV.f.clientHeight,behavior:'smooth'})}
+function rvCar(c){const x=$('#rvcn');if(x&&c)x.textContent=`Image ${Math.min(c.children.length,Math.round(c.scrollLeft/(c.clientWidth||1))+1)} sur ${c.children.length}`}
 function rvVid(i){return RV.f.querySelector(`.sl[data-i="${i}"] video`)}
 /* Le réel affiché : on charge lui + voisins, on décharge le reste, on lance image + son. */
 function rvActive(i){
   if(i===RV.idx||!RV.el)return;RV.idx=i;
   const n=RV.q.length;const done=Object.keys(RV.dec).length;
   $$('#rvseg span').forEach((x,k)=>x.classList.toggle('cur',k==i));
-  $('#rvn').textContent=i<n?`${i+1} / ${n}${done?`, ${done} fait${done>1?'s':''}`:''}`:'Terminé';
+  $('#rvi')?.remove();rvCount();RV.el.classList.toggle('hz',i<n&&isCar(RV.q[i]));if(i<n&&isCar(RV.q[i]))rvCar(RV.f.querySelector(`.sl[data-i="${i}"] .car`));if(i>=n&&RV.el.classList.contains('big'))rvBig(false);$('#rvm').classList.remove('need');
+  ['#rvin','#rvm','#rvbg'].forEach(k=>$(k).style.visibility=i<n?'':'hidden');if(i<n&&isCar(RV.q[i]))$('#rvm').style.visibility='hidden';
   $('#rvb').style.visibility=$('#rvv').style.visibility=$('#rvc').style.visibility=i<n?'visible':'hidden';
-  if(i<n&&isCar(RV.q[i]))$('#rvc').style.visibility='hidden';
   if(i<n){const a=+(RV.q[i].audio_volume??100);$('#rvvr').value=Math.round(100*Math.sqrt(a/100));$('#rvvo').textContent=a}
   if(i>=n){const c={ok:0,no:0,redo:0};Object.values(RV.dec).forEach(x=>c[x]++);rvDone(c,n-done)}
   $$('#rvf .sl video').forEach(v=>{const j=+v.closest('.sl').dataset.i;
@@ -963,8 +983,7 @@ function rvSound(){
   const i=RV.idx,p=RV.q[i];const m=$('#rvm');if(!m)return;m.innerHTML=RV.muted?IC.mute:IC.snd;if(!p)return;
   const v=rvVid(i);const vv=+(p.video_volume??0)/100,av=+(p.audio_volume??100)/100;
   if(v){v.volume=Math.min(1,vv);v.muted=RV.muted||vv==0;
-    const tap=v.parentNode.querySelector('.tap');
-    if(!v.muted){const pr=v.play();if(pr)pr.then(()=>tap.classList.remove('on')).catch(()=>{v.muted=true;v.play().catch(()=>{});tap.classList.add('on');v.addEventListener('click',()=>{v.muted=false;tap.classList.remove('on')},{once:true})})}}
+    if(!v.muted){const pr=v.play();if(pr)pr.then(()=>m.classList.remove('need')).catch(()=>{if(RV.idx!==i||!RV.el)return;v.muted=true;v.play().catch(()=>{});m.classList.add('need')})}}
   RV.a.volume=Math.min(1,av);
   if(!RV_MUSIC||RV.muted||!RV.a.getAttribute('src'))RV.a.pause();else RV.a.play().catch(()=>{});
 }
@@ -976,8 +995,7 @@ function rvDone(c,left){
 function rvMark(i,k,label){
   try{navigator.vibrate&&navigator.vibrate(k=='ok'?18:[10,40,10])}catch{}
   const sg=$(`#rvseg span[data-k="${i}"]`);if(sg){sg.classList.remove('ok','no','redo');sg.classList.add(k)}
-  const stp=RV.f.querySelector(`.sl[data-i="${i}"] .stamp`);if(stp){stp.className='stamp';stp.textContent=label.replace(' ✓','');void stp.offsetWidth;stp.className='stamp go '+k}RV.dec[RV.q[i].id]=k;(S.fresh=S.fresh||new Set())[k=='ok'?'add':'delete'](RV.q[i].id);const b=RV.f.querySelector(`.sl[data-i="${i}"] .badge`);b.className='badge '+k;b.textContent=label;
-  const done=Object.keys(RV.dec).length;$('#rvn').textContent=`${i+1} / ${RV.q.length}, ${done} fait${done>1?'s':''}`}
+  const stp=RV.f.querySelector(`.sl[data-i="${i}"] .stamp`);if(stp){stp.className='stamp';stp.textContent=label.replace(' ✓','');void stp.offsetWidth;stp.className='stamp go '+k}RV.dec[RV.q[i].id]=k;(S.fresh=S.fresh||new Set())[k=='ok'?'add':'delete'](RV.q[i].id);rvCount()}
 function rvNext(){setTimeout(()=>rvGo(1),430)}
 function rvValidate(){
   const i=RV.idx,p=RV.q[i];if(!p||RV.busy)return;const id=p.id,at=nowParis();
@@ -991,11 +1009,11 @@ function rvReject(){
 function rvRedo(){
   const i=RV.idx,p=RV.q[i];if(!p||RV.busy||$('#rvs'))return;RV.busy=true;const v=rvVid(i);v&&v.pause();RV.a.pause();
   const sh=document.createElement('div');sh.className='sheet';sh.id='rvs';
-  sh.innerHTML=`<b>Qu'est-ce qui ne va pas ? (facultatif)</b><div class="chips">${QUICK.map(q=>`<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div><textarea id="rvt" placeholder="Ex. : un son plus calme, une autre accroche…"></textarea><div class="row"><button type="button" id="rvc">Annuler</button><button type="button" class="ok" id="rvs2">Demander la modif</button></div>`;
+  sh.innerHTML=`<b>Qu'est-ce qui ne va pas ? (facultatif)</b><div class="chips">${QUICK.map(q=>`<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div><textarea id="rvt" placeholder="Ex. : un son plus calme, une autre accroche…"></textarea><div class="row"><button type="button" id="rvca">Annuler</button><button type="button" class="ok" id="rvs2">Demander la modif</button></div>`;
   RV.el.append(sh);RV.f.style.overflowY='hidden';
   const close=()=>{sh.remove();RV.busy=false;RV.f.style.overflowY='scroll';if(RV.idx===i){v&&v.play().catch(()=>{});rvSound()}};
   sh.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const t=$('#rvt');t.value=(t.value?t.value.replace(/\s*$/,'. '):'')+b.dataset.q});
-  $('#rvc').onclick=close;
+  $('#rvca').onclick=close;
   $('#rvs2').onclick=()=>{const text=$('#rvt').value.trim()||'À refaire (pas de précision)';const id=p.id,req={text,at:nowParis(),status:'open'};
     rvSave(`Demande de modif ${id}`,sc=>{const q=sc.posts.find(x=>x.id==id);if(!q)return;(q.changes=q.changes||[]).push(structuredClone(req));q.approved=false;delete q.rejected});
     rvMark(i,'redo','À refaire');close();rvNext()};
