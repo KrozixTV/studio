@@ -50,7 +50,7 @@ header{position:relative;z-index:5;padding-top:env(safe-area-inset-top)}
 nav#nav{display:none;gap:4px;flex:1}
 nav#nav a{color:var(--mute);text-decoration:none;font-weight:700;font-size:15px;padding:10px 16px;border-radius:99px}
 nav#nav a[aria-current]{color:var(--bg);background:var(--ink)}
-.bar .mb{display:none}
+.bar .mb{display:inline-flex;margin-left:auto;min-height:44px;padding:8px 20px}body.home .bar .mb{background:#121311a6;color:#f6f5f0}
 body.home header{color:#f6f5f0;position:absolute;left:0;right:0}
 .demo{background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;text-align:center;padding:8px 16px}
 .paused{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--red);color:#fff;padding:8px 8px 8px var(--pad);font-weight:700;position:relative;z-index:6}
@@ -281,11 +281,11 @@ details.in summary{cursor:pointer;font-weight:700;line-height:44px}
 .hrs{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;align-items:end;height:130px;margin-top:14px}.hrs i{display:block;background:var(--line);min-height:3px}.hrs i.top{background:var(--red)}.hrl{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;font-size:12px;color:var(--mute);text-align:center;margin-top:6px}
 .gloss{margin:0}.gloss dt{font-weight:800;margin-top:16px}.gloss dd{margin:3px 0 0;color:var(--mute);font-size:15px}
 .ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0 34px}.idea{display:grid;grid-template-columns:104px 1fr;gap:6px 14px;align-items:start;text-decoration:none;color:inherit;padding:18px 0;border-bottom:1px solid var(--line)}.idea .r{font:800 36px/1 Archivo,sans-serif;font-variation-settings:"wdth" 112;letter-spacing:-.06em;color:var(--red)}.idea .t{font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.idea .note{margin-top:6px}
-.acct{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:14px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.acct b{overflow:hidden;text-overflow:ellipsis}.acct .v{font-weight:800}
+.acct{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:14px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.acct b{overflow:hidden;text-overflow:ellipsis}.acct .v{font-weight:800}.acct>:nth-child(even){text-align:right}
 .set{max-width:640px;display:grid;gap:18px}.set .ac,.sec .ac{margin:0}
 @media(min-width:820px){
 :root{--pad:32px;--tabs:0px}
-.tabs{display:none}nav#nav{display:flex}.bar .mb{display:inline-flex;min-height:44px;padding:8px 20px}
+.tabs{display:none}nav#nav{display:flex}
 body.home nav#nav a{color:#f6f5f0cc}body.home nav#nav a[aria-current]{background:#f6f5f0;color:#121311}body.home .bar .mb{background:#121311a6;color:#f6f5f0}
 .toast{bottom:28px}
 .menu{left:auto;right:24px;top:20px;bottom:auto;width:380px;padding:24px;transform:translateY(-20px);opacity:0;transition:transform .35s var(--ease),opacity .2s,visibility 0s .3s}.menu.on{opacity:1;transition:transform .35s var(--ease),opacity .2s}.menu::before{display:none}
@@ -332,11 +332,10 @@ body:has(.rv) .toast{bottom:auto;top:calc(env(safe-area-inset-top) + 50px);paddi
   <a href="#planning"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3v5M15.5 3v5"/></svg>Planning</a>
   <button class="go" id="tgo" type="button" aria-label="Passer les réels en revue"></button>
   <a href="#stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Stats</a>
-  <button data-menu type="button"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg>Menu</button>
+  <a href="#concurrents"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg>Concurrents</a>
 </nav>
 <div class="scrim" id="scrim"></div>
 <div class="menu" id="menu" role="dialog" aria-label="Menu">
-  <a class="big" href="#concurrents">Concurrents</a>
   <a class="big" href="#reglages">Réglages</a>
   <button class="row" id="pause" type="button" aria-pressed="false"><span>Publication automatique</span><i class="sw"></i></button>
   <button class="row" id="theme" type="button"><span>Thème</span><span class="tl"></span></button>
@@ -885,8 +884,9 @@ function competitors(){
   const ideas=[];for(const [u,ps] of Object.entries(by)){const v=ps.map(p=>+p.views).filter(Boolean).sort((a,b)=>a-b);if(v.length<3)continue;const med=v[Math.floor(v.length/2)];ps.forEach(p=>{if(+p.views/med>=2&&(p.timestamp||'')>=since)ideas.push({...p,ratio:+p.views/med})})}
   ideas.sort((a,b)=>b.ratio-a.ratio);
   $('#view').innerHTML=`<div class="head"><h1>${ideas.length?`${pl(ideas.length,'post concurrent','posts concurrents')} ${ideas.length>1?'explosent':'explose'}`:'Tes concurrents'}</h1><p>Au moins 2 fois les vues habituelles de leur compte, ce mois-ci</p></div>
-  <div class="ideas">${ideas.slice(0,12).map(p=>`<a class="idea" href="${esc(p.permalink)}" target="_blank" rel="noopener"><div class="r">×${p.ratio.toFixed(1).replace('.',',')}</div><div><div class="t">${esc(p.caption||'Post')}</div><div class="note">@${esc(p.username)}<br>${fmt(p.views)} vues, ${fmt(p.likes)} likes, ${fmt(p.comments)} commentaires</div></div></a>`).join('')||'<p class="empty">Aucun pour l\'instant.</p>'}</div>
+  <div class="ideas">${ideas.slice(0,S.allIdeas?999:12).map(p=>`<a class="idea" href="${esc(p.permalink)}" target="_blank" rel="noopener"><div class="r">×${p.ratio.toFixed(1).replace('.',',')}</div><div><div class="t">${esc(p.caption||'Post')}</div><div class="note">@${esc(p.username)}<br>${fmt(p.views)} vues, ${fmt(p.likes)} likes, ${fmt(p.comments)} commentaires</div></div></a>`).join('')||'<p class="empty">Aucun pour l\'instant.</p>'}</div>${ideas.length>12&&!S.allIdeas?`<button class="btn" id="morei" type="button" style="margin-top:20px">Voir les ${ideas.length} posts</button>`:''}
   <section class="sec"><h2>Comptes suivis</h2><div class="ideas">${accs.map(a=>{const v=(by[a.username]||[]).map(p=>+p.views).filter(Boolean).sort((x,y)=>x-y);return `<a class="acct" href="https://www.instagram.com/${esc(a.username)}/" target="_blank" rel="noopener"><b>@${esc(a.username)}</b><span class="v">${fmt(a.followers_count)}</span><span class="note">${esc(a.media_count)} posts</span><span class="note">${v.length?fmt(v[Math.floor(v.length/2)])+' vues par post':''}</span></a>`}).join('')||'<p class="empty">La liste arrive au prochain relevé.</p>'}</div></section>`;
+  if($('#morei'))$('#morei').onclick=()=>{S.allIdeas=true;competitors()};
 }
 
 /* ---------- réglages ---------- */
