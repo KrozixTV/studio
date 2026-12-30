@@ -148,6 +148,7 @@ video:fullscreen{object-fit:contain!important;background:#000}video:-webkit-full
 .pc .card,.gt,.row .card{border:0;background:none;padding:0;text-align:left;width:100%;display:block;position:relative}
 .pc .thumb{transition:transform .25s var(--ease)}
 .pc .tm{position:absolute;left:0;top:0;padding:10px 12px 26px;width:100%;background:linear-gradient(#000a,#0000);color:#fff;font:800 25px/1 Archivo,sans-serif;font-variation-settings:"wdth" 112;letter-spacing:-.04em}
+.ctag{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:13px}.ctag svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2}.pc .ctag{position:absolute;right:10px;top:11px;color:#fff;text-shadow:0 1px 4px #000a}.row .ctag{margin-left:10px;vertical-align:3px;letter-spacing:0;font-family:inherit}.gt .ctag{position:absolute;left:5px;top:5px;color:#fff;filter:drop-shadow(0 1px 2px #000b)}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .pc .st{position:absolute;left:0;bottom:0;display:inline-flex;gap:7px;align-items:center;background:var(--bg);color:var(--ink);padding:7px 11px 0 0;font-weight:700;font-size:14px;line-height:1.3}
 .pc .st.err,.pc .st.chg{color:var(--err)}
 .pc .c{font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -453,6 +454,11 @@ const openReqs=p=>(p.changes||[]).filter(c=>c.status!='done');
 const status=p=>p.status=='published'?['Publié','ok','p']:p.status=='error'?['Erreur','err','e']:p.status=='late'?['En retard','err','e']:p.status=='check'?['À vérifier sur Instagram','err','e']:openReqs(p).length?['Modif demandée','chg','c']:p.approved?['Validé','v','v']:p.rejected?['Refusé','err','e']:['À valider','',''];
 const nets=p=>(p.networks||['instagram']).map(n=>NETS[n]?`<span class="net ${NETS[n][0]}" title="${n}">${NETS[n][1]}</span>`:'').join('');
 const isCar=p=>p.type=='carousel'&&Array.isArray(p.slides)&&p.slides.length>0;
+const kind=p=>isCar(p)?'post':'réel';
+/* « 3 réels et 1 post » */
+const cnt=ps=>{const c=ps.filter(isCar).length,r=ps.length-c;return [r?`${r} réel${r>1?'s':''}`:'',c?`${c} post${c>1?'s':''}`:''].filter(Boolean).join(' et ')||'0 réel'};
+/* Repère posé sur la vignette d'un post : on le distingue d'un réel au premier coup d'œil. */
+const carTag=(p,full)=>isCar(p)?`<span class="ctag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h12v12H8zM4 8v12h12"/></svg>${full?'Post':''}</span>`:'';
 const carView=p=>`<div class="carw"><div class="car">${p.slides.map((u,k)=>`<img src="${esc(u)}" alt="Image ${k+1}" loading="${k<2?'eager':'lazy'}" draggable="false">`).join('')}</div><span class="cin">1 / ${p.slides.length}</span></div>`;
 addEventListener('scroll',e=>{const c=e.target;if(c&&c.classList&&c.classList.contains('car')&&c.clientWidth){const i=Math.min(c.children.length-1,Math.round(c.scrollLeft/c.clientWidth));const b=c.parentNode.querySelector('.cin');if(b)b.textContent=`${i+1} / ${c.children.length}`}},true);
 /* Médias hébergés dans KrozixTV/studio : image d'attente (posters/) et version légère pour la revue (rv/), faites par proxy.py. */
@@ -521,8 +527,8 @@ const drafts=ps=>ps.filter(p=>!p.approved&&!p.rejected&&p.status!='published'&&!
 function alerts(all){
   const sp=S.schedule.posts.filter(stuck),n=sp.length;const q=all?S.schedule.posts.reduce((a,p)=>a+openReqs(p).length,0):0;
   const l=sp.slice(0,4).map(p=>{const d=parseAt(p.publish_at);return `${d.getDate()}/${pad(d.getMonth()+1)} à ${hm(d)}${p.status=='error'?' (erreur)':p.status=='late'?' (en retard)':''}`}).join(', ')+(n>4?`, et ${n-4} autres`:'');
-  return (n?`<div class="alert"><div><b>${pl(n,'réel validé','réels validés')} pas encore en ligne</b><span class="note">Prévu${n>1?'s':''} le ${esc(l)}.</span></div><button class="btn y" id="resend" type="button">Relancer l'envoi</button></div>`:'')
-    +(q?`<div class="alert"><div><b>${pl(q,'modif demandée','modifs demandées')}</b><span class="note">Dis « fais les modifs du studio » dans le chat du projet et je m'en occupe.</span></div></div>`:'');
+  return (n?`<div class="alert"><div><b>${cnt(sp)} validé${n>1?'s':''}, pas encore en ligne</b><span class="note">Prévu${n>1?'s':''} le ${esc(l)}.</span></div><button class="btn y" id="resend" type="button">Relancer l'envoi</button></div>`:'')
+    +(q?`<div class="alert"><div><b>${pl(q,'modif demandée','modifs demandées')}</b><span class="note">C'est envoyé à Claude. Tu verras la réponse dans la fiche, et ce sera à revalider.</span></div></div>`:'');
 }
 function wireAlerts(){if($('#resend'))$('#resend').onclick=async e=>{e.target.disabled=true;await resend(S.schedule.posts.filter(stuck).map(p=>p.id))}}
 /* Glisser le rond rouge jusqu'au bout, ou simplement toucher. */
@@ -539,8 +545,8 @@ function home(){
   indexReels();
   const q=rvQueue(),out=nextOut(),now=new Date();
   const show=(q.length?q:out).slice(0,3);const f=show[0];
-  const h1=q.length?`${pl(q.length,'réel')} à regarder`:out.length?'Tout est validé':'Rien au planning';
-  const sub=q.length?`Le premier est prévu ${when(parseAt(f.publish_at))}`:out.length?`${pl(out.length,'réel')} ${out.length>1?'partiront tout seuls':'partira tout seul'}`:'Les prochains réels arriveront ici.';
+  const h1=q.length?`${cnt(q)} à regarder`:out.length?'Tout est validé':'Rien au planning';
+  const sub=q.length?`Le premier est prévu ${when(parseAt(f.publish_at))}`:out.length?`${cnt(out)} ${out.length>1?'partiront tout seuls':'partira tout seul'}`:'La suite arrivera ici.';
   /* pellicule : la semaine en cours, puis la suivante */
   const mon=mondayOf(now),end=new Date(mon);end.setDate(end.getDate()+14);const td=ymd(now);
   const wk=S.schedule.posts.filter(p=>{const d=parseAt(p.publish_at);return d>=mon&&d<end}).sort((a,b)=>parseAt(a.publish_at)-parseAt(b.publish_at));
@@ -555,10 +561,10 @@ function home(){
   const nx=out[0],sk=streak();const sp=n=>Math.round(n).toLocaleString('fr-FR');
   $('#view').innerHTML=`<section class="hero">${amb(f)}<div class="in"><div class="hx"><h1>${h1}</h1><p class="sub">${esc(sub)}</p></div>
     ${show.length?`<button class="deck" id="deck" type="button" aria-label="${q.length?'Commencer la revue':'Ouvrir la fiche'}">${[...show].reverse().map(p=>thumb(p)).join('')}<span class="cap"><span>${esc(title(f))}</span></span></button>`:''}
-    ${q.length?`<button class="slide" id="review" type="button" aria-label="Passer ${q.length} réels en revue"><span class="kn"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="tx">Glisse pour commencer</span></button>`:`<a class="btn" href="#planning">Voir le planning</a>`}</div></section>
+    ${q.length?`<button class="slide" id="review" type="button" aria-label="Passer en revue : ${cnt(q)}"><span class="kn"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="tx">Glisse pour commencer</span></button>`:`<a class="btn" href="#planning">Voir le planning</a>`}</div></section>
     ${alerts(true)}
     ${nx&&q.length?`<button class="next" data-id="${esc(nx.id)}">${thumb(nx)}<span><span class="sub">Prochain départ, ${when(parseAt(nx.publish_at)).replace(/ à .*/,'')}</span><span class="h">${hm(parseAt(nx.publish_at))}</span><span class="c">${esc(title(nx))}</span></span></button>`:''}
-    ${wk.length?`<section class="blk"><h2>Ta pellicule</h2><p class="sub">${nn?'Valide un réel, il se développe':'Tout est développé'}</p><div class="film" id="film"><div class="roll">${frames}</div></div>
+    ${wk.length?`<section class="blk"><h2>Ta pellicule</h2><p class="sub">${nn?'Ce que tu valides se développe':'Tout est développé'}</p><div class="film" id="film"><div class="roll">${frames}</div></div>
     <div class="filmk"><span><b>${wk.length-nn}</b> développé${wk.length-nn>1?'s':''}</span><span><b>${nn}</b> en négatif</span></div></section>`:''}
     ${cur?`<section class="blk duo"><a class="goal" href="#stats"><h2>Abonnés</h2><div class="n">${sp(fo)}</div><div class="tr"><i style="width:${Math.max(2,(fo-fr)/st*100)}%"></i></div><div class="ln"><span>${g7!=null?`${g7>0?'+':''}${sp(g7)} en 7 jours`:''}</span><span>Palier ${sp(to)}</span></div>${wks&&wks<60?`<p class="note" style="margin-top:6px">À ce rythme, tu y es dans ${wks>1?`environ ${wks} semaines`:'moins d\'une semaine'}.</p>`:''}</a>
     ${sk>1?`<div class="streak"><b>${sk}</b><span>jours de suite avec une publication</span></div>`:''}</section>`:''}`;
@@ -570,10 +576,10 @@ function home(){
 
 /* Une photo, une heure, un état ; les brouillons à venir se valident d'ici. */
 function card(p){const [l,cl]=status(p);const t=parseAt(p.publish_at),st=statsOf(p);const q=!status(p)[2]&&t>new Date();
-  return `<article class="pc"><button class="card" data-id="${esc(p.id)}" aria-label="${esc(`${hm(t)}, ${title(p)}, ${l}`)}">${thumb(p)}<span class="tm">${hm(t)}</span><span class="st ${cl}">${tick(p)}${st?`${fmt(st.views)} vues`:l}</span></button><div class="c">${esc(title(p))}</div>${q?`<button class="btn qv" type="button" data-qv="${esc(p.id)}">Valider</button>`:''}</article>`}
+  return `<article class="pc"><button class="card" data-id="${esc(p.id)}" aria-label="${esc(`${hm(t)}, ${kind(p)}, ${title(p)}, ${l}`)}">${thumb(p)}<span class="tm">${hm(t)}</span>${carTag(p,1)}<span class="st ${cl}">${tick(p)}${st?`${fmt(st.views)} vues`:l}</span></button><div class="c">${esc(title(p))}</div>${q?`<button class="btn qv" type="button" data-qv="${esc(p.id)}">Valider</button>`:''}</article>`}
 const sndName=p=>S.sounds[p.sound]?.title||Object.values(S.sounds).find(x=>String(x.id)==String(p.sound))?.title||'Son '+p.sound;
 function rowCard(p){const [l,cl]=status(p),st=statsOf(p);
-  return `<div class="row"><button class="card" data-id="${esc(p.id)}">${thumb(p)}<div><div class="t">${hm(parseAt(p.publish_at))}</div><div class="c">${esc(title(p))}</div>${p.sound?`<div class="snd">♪ ${esc(sndName(p))}</div>`:''}<span class="pill ${cl}">${tick(p)}${l}${st?`, ${fmt(st.views)} vues`:''}</span></div></button></div>`}
+  return `<div class="row"><button class="card" data-id="${esc(p.id)}">${thumb(p)}<div><div class="t">${hm(parseAt(p.publish_at))}${carTag(p,1)}</div><div class="c">${esc(title(p))}</div>${p.sound?`<div class="snd">♪ ${esc(sndName(p))}</div>`:''}<span class="pill ${cl}">${tick(p)}${l}${st?`, ${fmt(st.views)} vues`:''}</span></div></button></div>`}
 const VIEWMODES=[['jour','Jour'],['semaine','Semaine'],['liste','Liste'],['grille','Grille']];
 function planning(dir){
   indexReels();
@@ -588,21 +594,21 @@ function planning(dir){
   const e=days[6].d,D=drafts(posts);
   const range=start.getMonth()==e.getMonth()?`${start.getDate()} – ${e.getDate()} ${MONTHS[e.getMonth()]}`:`${start.getDate()} ${MONTHS[start.getMonth()]} – ${e.getDate()} ${MONTHS[e.getMonth()]}`;
   const lg=(k,n,a,b)=>n?`<span><i class="tk ${k}"></i><b>${n}</b>${n>1?b||a+'s':a}</span>`:'';
-  const strip=`<div class="strip" role="group" aria-label="Jours de la semaine">${days.map(x=>`<button data-day="${x.i}" class="${x.k==today?'today':''}${vm=='jour'&&x.i==S.day?' sel':''}" aria-label="${DAYS_L[x.i]} ${x.d.getDate()} : ${x.ps.length} réel${x.ps.length>1?'s':''}"><span class="dn">${DAYS[x.i]}</span><span class="dd">${x.d.getDate()}</span>${x.ps.length>8?`<span class="dots n"><i class="tk p"></i>${x.ps.length}</span>`:`<span class="dots">${x.ps.map(tick).join('')}</span>`}</button>`).join('')}</div>`;
+  const strip=`<div class="strip" role="group" aria-label="Jours de la semaine">${days.map(x=>`<button data-day="${x.i}" class="${x.k==today?'today':''}${vm=='jour'&&x.i==S.day?' sel':''}" aria-label="${DAYS_L[x.i]} ${x.d.getDate()} : ${cnt(x.ps)}"><span class="dn">${DAYS[x.i]}</span><span class="dd">${x.d.getDate()}</span>${x.ps.length>8?`<span class="dots n"><i class="tk p"></i>${x.ps.length}</span>`:`<span class="dots">${x.ps.map(tick).join('')}</span>`}</button>`).join('')}</div>`;
   const nm=x=>x.k==today?"Aujourd'hui":`${DAYS_L[x.i][0].toUpperCase()+DAYS_L[x.i].slice(1)} ${x.d.getDate()}`;
-  const dh=x=>`<div class="dayh" id="d${x.i}"><h2>${nm(x)}</h2><span>${x.ps.length?pl(x.ps.length,'réel'):'rien de prévu'}</span></div>`;
+  const dh=x=>`<div class="dayh" id="d${x.i}"><h2>${nm(x)}</h2><span>${x.ps.length?cnt(x.ps):'rien de prévu'}</span></div>`;
   const cls=dir>0?' sld-n':dir<0?' sld-p':'';
   let body='';
   if(vm=='semaine')body=isMobile()?days.map(x=>dh(x)+(x.ps.length?`<div class="sm">${x.ps.map(card).join('')}</div>`:'')).join('')
     :`<div class="board">${days.map(x=>`<section class="day${x.k==today?' today':''}" id="d${x.i}"><h3>${nm(x)}</h3>${x.ps.map(card).join('')||'<div class="empty">Rien</div>'}</section>`).join('')}</div>`;
-  else if(vm=='grille')body=`<div class="grid7">${days.map(x=>`<div class="gc" id="d${x.i}">${x.ps.map(p=>`<button class="gt" data-id="${esc(p.id)}" aria-label="${esc(hm(parseAt(p.publish_at))+' '+title(p)+' : '+status(p)[0])}">${thumb(p)}${tick(p)}<b>${hm(parseAt(p.publish_at))}</b></button>`).join('')}</div>`).join('')}</div>`;
+  else if(vm=='grille')body=`<div class="grid7">${days.map(x=>`<div class="gc" id="d${x.i}">${x.ps.map(p=>`<button class="gt" data-id="${esc(p.id)}" aria-label="${esc(hm(parseAt(p.publish_at))+' '+title(p)+' : '+status(p)[0])}">${thumb(p)}${tick(p)}${carTag(p)}<b>${hm(parseAt(p.publish_at))}</b></button>`).join('')}</div>`).join('')}</div>`;
   else if(vm=='liste')body=days.map(x=>dh(x)+x.ps.map(rowCard).join('')).join('');
   else{const x=days[S.day];body=`${dh(x)}${x.ps.length?`<div class="posts">${x.ps.map(card).join('')}</div>`:'<p class="empty">Rien ce jour-là. Glisse sur le côté pour changer de jour.</p>'}`}
   $('#view').innerHTML=`<div class="ph"><h1${start.getMonth()==e.getMonth()?'':' class="lg"'}>${range}</h1><div class="wk"><button class="rd" id="prev" aria-label="Semaine précédente">${IK.l}</button><button class="rd" id="next" aria-label="Semaine suivante">${IK.r}</button></div></div>
     <div class="seg" role="group" aria-label="Affichage">${VIEWMODES.map(([k,l])=>`<button data-vm="${k}" aria-pressed="${vm==k}">${l}</button>`).join('')}</div>
     ${alerts()}
     ${vm=='semaine'&&!isMobile()?'':strip}<div class="pbody${cls}" id="pbody">${body}</div>
-    <div class="vfoot"><div class="counts">${lg('p',c.p,'publié')}${lg('v',c.v,'validé')}${lg('',c[''],'à valider','à valider')}${lg('c',c.c,'à modifier','à modifier')}${lg('e',c.e,'à vérifier','à vérifier')}${views?`<span><b>${fmt(views)}</b>vues</span>`:''}</div>${rvQueue().length?`<button class="btn y" id="review" type="button">Passer en revue ${pl(rvQueue().length,'réel')}</button>`:''}${D.length?`<button class="btn" id="all" type="button">Valider toute la semaine (${D.length})</button>`:''}${days.some(x=>x.k==today)?'':'<button class="btn" id="now" type="button">Revenir à cette semaine</button>'}</div>`;
+    <div class="vfoot"><div class="counts">${lg('p',c.p,'publié')}${lg('v',c.v,'validé')}${lg('',c[''],'à valider','à valider')}${lg('c',c.c,'à modifier','à modifier')}${lg('e',c.e,'à vérifier','à vérifier')}${views?`<span><b>${fmt(views)}</b>vues</span>`:''}</div>${rvQueue().length?`<button class="btn y" id="review" type="button">Passer en revue ${cnt(rvQueue())}</button>`:''}${D.length?`<button class="btn" id="all" type="button">Valider toute la semaine (${D.length})</button>`:''}${days.some(x=>x.k==today)?'':'<button class="btn" id="now" type="button">Revenir à cette semaine</button>'}</div>`;
   const wk=n=>{S.week.setDate(S.week.getDate()+7*n);S.day=n<0?6:0;planning(n)};
   const day=n=>{const d=S.day+n;if(d<0)return wk(-1);if(d>6)return wk(1);S.day=d;planning(n)};
   $('#prev').onclick=()=>wk(-1);$('#next').onclick=()=>wk(1);
@@ -611,7 +617,7 @@ function planning(dir){
   $$('[data-day]').forEach(b=>b.onclick=()=>{const i=+b.dataset.day;if(vm=='jour'||vm=='grille'){const o=S.day;S.day=i;store.set('ms.view2','jour');planning(i-o);return}
     const el=$('#d'+i);if(el)scrollTo({top:el.getBoundingClientRect().top+scrollY-($('.strip').offsetHeight||0),behavior:'smooth'})});
   /* Valider toute la semaine : deux touches, pour éviter l'accident. */
-  if($('#all'))$('#all').onclick=async ev=>{const b=ev.currentTarget;if(!b.dataset.ok){b.dataset.ok=1;b.classList.add('dk');b.textContent=`Touche encore pour valider ${pl(D.length,'réel')}`;setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.classList.remove('dk');b.textContent=`Valider toute la semaine (${D.length})`}},4000);return}
+  if($('#all'))$('#all').onclick=async ev=>{const b=ev.currentTarget;if(!b.dataset.ok){b.dataset.ok=1;b.classList.add('dk');b.textContent=`Touche encore pour valider ${cnt(D)}`;setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.classList.remove('dk');b.textContent=`Valider toute la semaine (${D.length})`}},4000);return}
     const ids=D.map(p=>p.id),at=nowParis();ids.forEach(i=>(S.fresh=S.fresh||new Set()).add(i));
     await commit(`Validation de ${ids.length} réels`,sc=>sc.posts.forEach(q=>{if(ids.includes(q.id)){q.approved=true;q.approved_at=at}}));render();publishSoon(ids)};
   $$('[data-qv]').forEach(b=>b.onclick=()=>quickOk(b.dataset.qv));
@@ -656,8 +662,13 @@ async function publishSoon(ids){
   toast(r=='ok'?'Publication lancée : en ligne d\'ici 2 à 5 min':r=='forbidden'?'Validé. Il partira au prochain passage du robot (donne au jeton la permission Actions pour qu\'il parte tout de suite)':'Validé. Il partira au prochain passage du robot');
 }
 
+/* Ambiance d'un son, d'après son énergie mesurée (0 = très calme, 1 = très intense). */
+const MOODS=[['all','Toutes'],['doux','Douces'],['moyen','Moyennes'],['vif','Rythmées']],MOOD_1={doux:'douce',moyen:'moyenne',vif:'rythmée'};
+const moodOf=x=>{const e=x?.profile?.energy;return e==null?'':e<.34?'doux':e<.67?'moyen':'vif'};
 const audioId=v=>v?(S.sounds[v]?String(S.sounds[v].id):/^\d+$/.test(v)?v:''):'';
 const audioUrl=id=>`https://www.instagram.com/reels/audio/${id}/`;
+const QUICK_CAR=['Changer une photo','Première image plus forte','Changer l\'ordre des images','Revoir le texte sur les images','Revoir la légende','Autre sujet'];
+const quick=p=>isCar(p)?QUICK_CAR:QUICK;
 const QUICK=['Changer le son','Accroche plus forte','Raccourcir','Couper plus serré sur le beat','Autre plan d\'ouverture','Revoir le texte à l\'écran','Revoir la légende'];
 /* Une rubrique de la fiche : le titre et la valeur actuelle se lisent sans ouvrir. */
 const ac=(k,l,v,b,o)=>`<details class="ac" data-ac="${k}" ${o?'open':''}><summary><b>${l}</b><span data-v="${k}">${esc(v)}</span>${IK.d}</summary><div class="acb">${b}</div></details>`;
@@ -666,11 +677,13 @@ const dayTxt=t=>`${t.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',mo
 function openPost(id){
   const p=S.schedule.posts.find(x=>x.id==id);if(!p)return;
   const [l,cl]=status(p);const done=p.status=='published';const st=statsOf(p);
-  const soundOpts=['<option value="">Aucun son (son de la vidéo)</option>',...Object.entries(S.sounds).map(([k,s])=>`<option value="${esc(k)}" ${p.sound==k?'selected':''}>${esc(s.title)}${s.bpm?' · '+esc(s.bpm)+' bpm':''}</option>`)];
-  if(p.sound&&!S.sounds[p.sound])soundOpts.push(`<option selected value="${esc(p.sound)}">Son ${esc(p.sound)}</option>`);
+  /* Sons proposés : du plus doux au plus rythmé, sans les sons bloqués, en signalant ceux déjà pris ailleurs. */
+  const soundOpts=(mood,cur)=>{const used=new Set(S.schedule.posts.filter(x=>x.id!=id&&x.sound).map(x=>x.sound)),en=x=>x.profile?.energy??2;
+    const L=Object.entries(S.sounds).filter(([k,x])=>k==cur||(!x.blocked&&(mood=='all'||moodOf(x)==mood))).sort((a,b)=>used.has(a[0])-used.has(b[0])||en(a[1])-en(b[1]));
+    return `<option value="">Aucun son (son de la vidéo)</option>${L.map(([k,x])=>`<option value="${esc(k)}" ${k==cur?'selected':''}>${esc(x.title)}${moodOf(x)?' ('+MOOD_1[moodOf(x)]+')':''}${used.has(k)?', déjà pris':''}</option>`).join('')}${cur&&!S.sounds[cur]?`<option selected value="${esc(cur)}">Son ${esc(cur)}</option>`:''}`};
   const at=String(p.publish_at).replace(' ','T');const poll=p.poll||[];const dis=done?'disabled':'';const nq=openReqs(p).length;const tt=(p.networks||[]).includes('tiktok');
   const sc=done?scoreRows(score48(p)):'';const best=bestHours();
-  $('#dtitle').textContent=title(p).slice(0,48)||p.id;
+  $('#dtitle').textContent=isCar(p)?`Post, ${p.slides.length} images`:'Réel';$('#drawer').setAttribute('aria-label',`Fiche du ${kind(p)}`);const car=isCar(p);
   $('#dbody').innerHTML=`<div class="dm">${amb(p)}${isCar(p)?carView(p):p.video_url&&S.mode=='github'?`<div class="thumb"><video src="${esc(p.video_url)}" ${posterUrl(p)?`poster="${esc(posterUrl(p))}"`:''} controls muted playsinline preload="metadata"></video></div>${done?'':`<div class="cover"><span>Couverture : image à <b id="fcovt">${((p.thumb_offset_ms??1000)/1000).toFixed(1).replace('.',',')} s</b></span><button class="btn" type="button" id="fcov">Prendre l'image affichée</button></div>`}`:thumb(p)}</div>
     <div class="di"><span class="pill ${cl}">${tick(p)}${l}</span><div class="when">${esc(dayTxt(parseAt(p.publish_at)))}</div><h3>${esc(title(p))}</h3>
       <div class="lk">${p.video_url?'<button class="btn" id="fbig" type="button">Voir en grand</button>':''}${p.permalink?`<a class="btn" href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir sur Instagram</a>`:''}${p.results?.tiktok?.status=='done'?'<a class="btn" href="https://www.tiktok.com/" target="_blank" rel="noopener">Finir le brouillon TikTok</a>':''}${p.results?.youtube?.id?`<a class="btn" href="https://studio.youtube.com/video/${esc(p.results.youtube.id)}/edit" target="_blank" rel="noopener">YouTube Studio</a>`:''}</div>
@@ -679,31 +692,31 @@ function openPost(id){
     ${sc?ac('score','Scores à 48 h','',sc,1):''}
     ${ac('req','Demander une modif',nq?`${pl(nq,'demande')} en attente`:'Dis ce qui ne va pas, Claude le refait',`
       ${(p.changes||[]).length?`<div class="reqs">${p.changes.map(c=>`<div class="req${c.status=='done'?' done':''}">${esc(c.text)}<small>${esc(c.at)}, ${c.status=='done'?'fait'+(c.reply?' : '+esc(c.reply):''):'en attente'}</small></div>`).join('')}</div>`:''}
-      <div class="chips">${QUICK.map(q=>`<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
-      <textarea id="freq" style="min-height:100px" aria-label="Ta demande" placeholder="Ex. : mets un plan de moi avec l'appareil en ouverture, et un son plus calme."></textarea>
+      <div class="chips">${quick(p).map(q=>`<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      <textarea id="freq" style="min-height:100px" aria-label="Ta demande" placeholder="${isCar(p)?'Ex. : change la photo 3, et mets la plus belle en premier.':'Ex. : mets un plan de moi avec l&#39;appareil en ouverture, et un son plus calme.'}"></textarea>
       <button class="btn dk" id="fsendreq" type="button">Envoyer la demande</button>
-      <p class="note">${done?'Réel déjà publié : ta demande servira pour une nouvelle version.':'Le réel repasse en brouillon : il ne partira pas tant que tu ne l\'as pas revalidé.'}</p>`,nq)}
+      <p class="note">${`Claude la reçoit dès que tu l'envoies, pas besoin de prévenir dans le chat. ${done?'Déjà publié : elle servira pour une nouvelle version.':`Ce ${kind(p)} repasse en brouillon : il ne partira pas tant que tu ne l'as pas revalidé.`}`}</p>`,nq)}
     ${tt?ac('tt','À coller dans TikTok','Légende et son du brouillon',`<button class="btn dk" type="button" id="fttbig">Copier la légende TikTok</button>${p.sound?`<div class="ttsnd"><b>♪ ${esc(S.sounds[p.sound]?.title||p.sound)}</b><div class="snd2" id="ttsi"></div></div>`:'<p class="note">Pas de son choisi pour ce réel.</p>'}<button class="btn" type="button" id="fttpub">Écran de publication TikTok…</button><p class="note">TikTok ne permet pas de préremplir un brouillon : copie ici, colle dans TikTok, ajoute le son.</p>`,p.results?.tiktok?.status=='done'):''}
     ${ac('at','Date et heure','',`<div class="f"><input id="fat" type="datetime-local" aria-label="Date et heure" value="${esc(at.slice(0,16))}" ${dis}><p class="note">Heure de Paris.${best.top.length&&!done?` Tes meilleures heures : ${best.top.map(hh).join(', ')}.`:''}</p></div>`)}
     ${ac('cap','Légende','',`<textarea id="fcap" aria-label="Légende" ${dis}>${esc(p.caption)}</textarea>
-      <details class="in" ${p.yt_title||p.tt_caption?'open':''}><summary>Texte différent sur YouTube ou TikTok</summary><div class="f">
+      ${car?'':`<details class="in" ${p.yt_title||p.tt_caption?'open':''}><summary>Texte différent sur YouTube ou TikTok</summary><div class="f">
       <label for="fyt">Titre YouTube Shorts</label><input id="fyt" maxlength="100" value="${esc(p.yt_title||'')}" placeholder="${esc(String(p.caption||'').split('\n')[0].slice(0,100))}" ${dis}>
       <label for="ftt">Légende TikTok</label><textarea id="ftt" style="min-height:90px" placeholder="Vide = même légende qu'Instagram" ${dis}>${esc(p.tt_caption||'')}</textarea>
-      <button class="btn" type="button" id="fttcopy">Copier la légende TikTok</button></div></details>`)}
-    ${ac('snd','Son Instagram','',`<select id="fsound" aria-label="Son Instagram" ${dis}>${soundOpts.join('')}</select><a class="btn" id="flisten" target="_blank" rel="noopener" style="${audioId(p.sound)?'':'display:none'}" href="${audioId(p.sound)?audioUrl(audioId(p.sound)):'#'}">Écouter dans Instagram</a><div class="snd2" id="fsinfo"></div><p class="note">Volume prévu : musique ${esc(p.audio_volume??100)} %, vidéo ${esc(p.video_volume??0)} %.</p>`)}
-    ${ac('net','Réseaux','',`<div class="checks">${Object.keys(NETS).map(n=>`<label class="chk"><input type="checkbox" name="net" value="${n}" ${(p.networks||['instagram']).includes(n)?'checked':''} ${dis}>${NET_L[n]}${n=='tiktok'?' (brouillon)':''}</label>`).join('')}</div>
+      <button class="btn" type="button" id="fttcopy">Copier la légende TikTok</button></div></details>`}`)}
+    ${car?ac('mus','Musique','Pas possible depuis le studio',`<p class="note">Instagram n'ouvre la musique aux outils comme le studio que pour les réels. Pour en mettre une sur un post, il faut le publier toi-même dans l'appli Instagram.</p>${done?'':`<button class="btn" type="button" id="fshare" disabled>Préparation des images…</button><p class="note">Le bouton t'envoie les ${p.slides.length} images et copie la légende. Dans ce cas, ne valide pas ce post ici, sinon il partira deux fois.</p>`}`):ac('snd','Musique','',`<div class="chips" role="group" aria-label="Ambiance">${MOODS.map(([k,l])=>`<button type="button" class="chip" data-mood="${k}" aria-pressed="${k=='all'}" ${dis}>${l}</button>`).join('')}</div><select id="fsound" aria-label="Son Instagram" ${dis}></select><a class="btn" id="flisten" target="_blank" rel="noopener" style="${audioId(p.sound)?'':'display:none'}" href="${audioId(p.sound)?audioUrl(audioId(p.sound)):'#'}">Écouter dans Instagram</a><div class="snd2" id="fsinfo"></div><p class="note">Volume prévu : musique ${esc(p.audio_volume??100)} %, vidéo ${esc(p.video_volume??0)} %. L'ambiance est mesurée automatiquement : écoute l'aperçu avant de choisir.</p>`)}
+    ${car?'':ac('net','Réseaux','',`<div class="checks">${Object.keys(NETS).map(n=>`<label class="chk"><input type="checkbox" name="net" value="${n}" ${(p.networks||['instagram']).includes(n)?'checked':''} ${dis}>${NET_L[n]}${n=='tiktok'?' (brouillon)':''}</label>`).join('')}</div>
       <span class="lab">Sur Instagram</span><div class="checks"><label class="chk"><input type="checkbox" id="ftrial" ${p.trial!==false?'checked':''} ${dis}>Réel d'essai</label><label class="chk"><input type="checkbox" id="fauto" ${p.trial_strategy=='SS_PERFORMANCE'?'checked':''} ${dis}>Partager aux abonnés s'il marche</label></div>`)}
     ${ac('com','Premier commentaire','',`<input id="fcom" aria-label="Premier commentaire" value="${esc(p.first_comment)}" ${dis} placeholder="Comment FUJI and I'll send you…"><p class="note">Posté automatiquement. L'épingler reste à faire dans l'appli : Instagram ne donne pas cette option aux outils externes.</p>`)}
-    ${ac('poll','Sondage','',`<div class="poll">${[0,1,2,3].map(i=>`<input class="fpoll" maxlength="25" value="${esc(poll[i]||'')}" placeholder="Choix ${i+1}${i>1?' (facultatif)':''}" aria-label="Choix ${i+1}" ${dis}>`).join('')}</div>
+    ${car?'':ac('poll','Sondage','',`<div class="poll">${[0,1,2,3].map(i=>`<input class="fpoll" maxlength="25" value="${esc(poll[i]||'')}" placeholder="Choix ${i+1}${i>1?' (facultatif)':''}" aria-label="Choix ${i+1}" ${dis}>`).join('')}</div>
       <div class="checks"><label class="chk"><input type="checkbox" id="fpollx" ${p.poll_forever?'checked':''} ${dis}>Ouvert sans fin (sinon 3 jours)</label><label class="chk"><input type="checkbox" id="fprompt" ${p.comment_prompt?'checked':''} ${dis}>Sans sondage : invite à commenter</label></div>
       <p class="note">Affiché sous la légende, 2 à 4 choix de 25 caractères max. Si Instagram le refuse pour ce réel, il part quand même, sans sondage.</p>`)}`;
   $('#dbody').scrollTop=0;
   const paintV=()=>{const s=(k,v)=>{const e=$(`#dbody [data-v="${k}"]`);if(e)e.textContent=v};
-    s('at',$('#fat').value?dayTxt(parseAt($('#fat').value)):'Pas de date');s('cap',$('#fcap').value.split('\n')[0]||'Vide');s('snd',$('#fsound').value?S.sounds[$('#fsound').value]?.title||'Son '+$('#fsound').value:'Son de la vidéo');
-    s('net',$$('[name=net]:checked').map(i=>NET_L[i.value]).join(', ')||'Aucun');s('com',$('#fcom').value||'Aucun');s('poll',$$('.fpoll').map(i=>i.value.trim()).filter(Boolean).join(' / ')||($('#fprompt').checked?'Invite à commenter':'Aucun'))};
+    s('at',$('#fat').value?dayTxt(parseAt($('#fat').value)):'Pas de date');s('cap',$('#fcap').value.split('\n')[0]||'Vide');s('com',$('#fcom').value||'Aucun');if(car)return;s('snd',$('#fsound').value?S.sounds[$('#fsound').value]?.title||'Son '+$('#fsound').value:'Son de la vidéo');
+    s('net',$$('[name=net]:checked').map(i=>NET_L[i.value]).join(', ')||'Aucun');s('poll',$$('.fpoll').map(i=>i.value.trim()).filter(Boolean).join(' / ')||($('#fprompt').checked?'Invite à commenter':'Aucun'))};
   paintV();
   $('#dfoot').innerHTML=done?`<p class="note">Publié le ${esc(p.published_at||'')}. Plus modifiable ici.</p>`:
-    `${stuck(p)?'<button class="btn y" id="fresend" type="button">Relancer l\'envoi</button>':''}<button class="btn" id="fsave" disabled>Enregistrer</button>${p.approved&&!nq?'<button class="btn" id="funap">Repasser en brouillon</button>':'<button class="btn y" id="fap">Valider ce réel</button>'}`;
+    `${stuck(p)?'<button class="btn y" id="fresend" type="button">Relancer l\'envoi</button>':''}<button class="btn" id="fsave" disabled>Enregistrer</button>${p.approved&&!nq?'<button class="btn" id="funap">Repasser en brouillon</button>':'<button class="btn y" id="fap">Valider ce '+kind(p)+'</button>'}`;
   /* « Enregistrer » s'allume dès qu'un champ change. */
   const dirty=()=>{const b=$('#fsave');if(b){b.disabled=false;b.classList.add('dk')}};
   $('#dbody').oninput=$('#dbody').onchange=e=>{paintV();if(e.target.id!='freq')dirty()};
@@ -713,14 +726,24 @@ function openPost(id){
       if($('#fcov'))$('#fcov').onclick=()=>{cov=Math.round(v.currentTime*1000);$('#fcovt').textContent=(cov/1000).toFixed(1).replace('.',',')+' s';dirty();toast('Couverture choisie : enregistre pour la garder')}}
     S.cov=()=>cov}
   const ttcopy=async()=>{const t=$('#ftt').value.trim()||$('#fcap').value;try{await navigator.clipboard.writeText(t);toast('Légende TikTok copiée')}catch{toast('Copie impossible : sélectionne le texte à la main')}};
-  $('#fttcopy').onclick=ttcopy;if($('#fttbig'))$('#fttbig').onclick=ttcopy;if($('#fttpub'))$('#fttpub').onclick=()=>ttScreen(p,false);if($('#ttsi')&&p.sound)soundInfo($('#ttsi'),p.sound,'ttplay');
+  if($('#fttcopy'))$('#fttcopy').onclick=ttcopy;if($('#fttbig'))$('#fttbig').onclick=ttcopy;if($('#fttpub'))$('#fttpub').onclick=()=>ttScreen(p,false);if($('#ttsi')&&p.sound)soundInfo($('#ttsi'),p.sound,'ttplay');
   const paintSnd=()=>{const k=$('#fsound').value,id=audioId(k),a=$('#flisten');a.style.display=id?'':'none';if(id)a.href=audioUrl(id);soundInfo($('#fsinfo'),k)};
-  $('#fsound').onchange=paintSnd;paintSnd();
-  $$('.chip').forEach(b=>b.onclick=()=>{const t=$('#freq');t.value=(t.value?t.value.replace(/\s*$/,'. '):'')+b.dataset.q;t.focus()});
+  if(!car){$('#fsound').innerHTML=soundOpts('all',p.sound);$('#fsound').onchange=paintSnd;paintSnd();paintV();
+    $$('[data-mood]').forEach(b=>b.onclick=()=>{$$('[data-mood]').forEach(x=>x.setAttribute('aria-pressed',x==b));$('#fsound').innerHTML=soundOpts(b.dataset.mood,$('#fsound').value)})}
+  /* Post à publier à la main avec une musique : les images sont chargées à l'ouverture de la rubrique, iOS n'ouvre le partage que juste après un toucher. */
+  if($('#fshare')){const b=$('#fshare');let files=null;b.closest('details').addEventListener('toggle',async()=>{if(files||!b.closest('details').open)return;
+      try{files=await Promise.all(p.slides.map(async(u,i)=>{const r=await fetch(u);if(!r.ok)throw 0;return new File([await r.blob()],`${pad(i+1)}.jpg`,{type:'image/jpeg'})}));
+        if(!navigator.canShare?.({files})){b.textContent='Partage impossible sur cet appareil : fais-le depuis ton téléphone';return}b.disabled=false;b.textContent='Récupérer les images et la légende'}
+      catch{files=null;b.textContent='Images indisponibles : referme et rouvre'}});
+    b.onclick=async()=>{try{navigator.clipboard?.writeText($('#fcap').value).catch(()=>{});await navigator.share({files});toast('Images prêtes, légende copiée')}catch(e){if(e.name!='AbortError')toast('Partage impossible')}}}
+  $$('#dbody .chip[data-q]').forEach(b=>b.onclick=()=>{const t=$('#freq');t.value=(t.value?t.value.replace(/\s*$/,'. '):'')+b.dataset.q;t.focus()});
   $('#fsendreq').onclick=async()=>{const text=$('#freq').value.trim();if(!text){$('#freq').focus();return}
     const req={text,at:nowParis(),status:'open'};const f=done?{}:{approved:false};
-    close();await commit(`Demande de modif ${p.id}`,sc=>{const q=sc.posts.find(x=>x.id==id);if(!q)return;(q.changes=q.changes||[]).push(structuredClone(req));Object.assign(q,f)});render()};
-  const collect=()=>{const poll=$$('.fpoll').map(i=>i.value.trim()).filter(Boolean);
+    close();await commit(`Demande de modif ${p.id}`,sc=>{const q=sc.posts.find(x=>x.id==id);if(!q)return;(q.changes=q.changes||[]).push(structuredClone(req));Object.assign(q,f)}).then(ok=>{if(ok)toast('Demande envoyée à Claude')});render()};
+  const collect=()=>{
+    /* Un post n'a ni son, ni réel d'essai, ni sondage : on n'enregistre que ses champs. */
+    if(car){const f={publish_at:$('#fat').value.replace('T',' '),caption:$('#fcap').value,first_comment:$('#fcom').value};if(p.status=='error'||p.status=='late')Object.assign(f,{status:undefined,error:undefined,attempts:0});return f}
+    const poll=$$('.fpoll').map(i=>i.value.trim()).filter(Boolean);
     const f={publish_at:$('#fat').value.replace('T',' '),sound:$('#fsound').value||undefined,networks:[...$$('[name=net]:checked')].map(i=>i.value),trial:$('#ftrial').checked,trial_strategy:$('#fauto').checked?'SS_PERFORMANCE':'MANUAL',caption:$('#fcap').value,first_comment:$('#fcom').value,yt_title:$('#fyt').value.trim()||undefined,tt_caption:$('#ftt').value.trim()||undefined,thumb_offset_ms:S.cov&&S.cov()!=null?S.cov():p.thumb_offset_ms,
       poll:poll.length>=2?poll:undefined,poll_forever:poll.length>=2&&$('#fpollx').checked?true:undefined,comment_prompt:poll.length<2&&$('#fprompt').checked?true:undefined};
     if(poll.length==1){toast('Un sondage demande au moins 2 choix');return null}
@@ -926,7 +949,7 @@ function decide(id,k){
 /* Volet « Refaire » : dans la revue et dans le fil. */
 function redoSheet(host,p,done,shut){
   if($('#rvs'))return;const w=document.createElement('div');w.id='rvs';
-  w.innerHTML=`<button class="shut" type="button" aria-label="Annuler"></button><div class="sheet"><b>Qu'est-ce qui ne va pas ? (facultatif)</b><div class="chips">${QUICK.map(q=>`<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div><textarea id="rvt" aria-label="Ta demande" placeholder="Ex. : un son plus calme, une autre accroche…"></textarea><div class="row"><button type="button" id="rvca">Annuler</button><button type="button" class="ok" id="rvs2">Demander la modif</button></div></div>`;
+  w.innerHTML=`<button class="shut" type="button" aria-label="Annuler"></button><div class="sheet"><b>Qu'est-ce qui ne va pas ? (facultatif)</b><div class="chips">${quick(p).map(q=>`<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div><textarea id="rvt" aria-label="Ta demande" placeholder="${isCar(p)?'Ex. : change la photo 3…':'Ex. : un son plus calme, une autre accroche…'}"></textarea><div class="row"><button type="button" id="rvca">Annuler</button><button type="button" class="ok" id="rvs2">Demander la modif</button></div></div>`;
   host.append(w);const end=()=>{w.remove();shut&&shut()};
   w.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const t=$('#rvt');t.value=(t.value?t.value.replace(/\s*$/,'. '):'')+b.dataset.q});
   $('#rvca').onclick=w.querySelector('.shut').onclick=end;
@@ -1213,7 +1236,7 @@ $('#tgo').onclick=()=>openReview();
 const VIEWS={accueil:home,planning,stats,concurrents:competitors,reglages:settings};
 function render(){const h=location.hash.slice(1),v=S.mode=='none'?'reglages':VIEWS[h]?h:'accueil';document.body.classList.toggle('home',v=='accueil');
   $$('#nav a,#tabs a').forEach(a=>{if(a.hash=='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  const n=S.mode=='none'?0:rvQueue().length;$('#tgo').innerHTML=n?String(n):IC.ok;$('#tgo').setAttribute('aria-label',n?`Passer ${n} réels en revue`:'Revoir les réels validés');
+  const n=S.mode=='none'?0:rvQueue().length;$('#tgo').innerHTML=n?String(n):IC.ok;$('#tgo').setAttribute('aria-label',n?`Passer en revue : ${cnt(rvQueue())}`:'Revoir ce qui est validé');
   if(S.loadedAt)$('#rlt').textContent=hm(new Date(S.loadedAt));VIEWS[v]()}
 addEventListener('hashchange',()=>{if(goReel(location.hash))return;close();render();scrollTo(0,0)});
 
