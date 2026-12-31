@@ -703,6 +703,7 @@ const ac=(k,l,v,b,o)=>`<details class="ac" data-ac="${k}" ${o?'open':''}><summar
 const NET_L={instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube Shorts'};
 const dayTxt=t=>`${t.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} à ${hm(t)}`;
 function openPost(id){
+  mixStop();S.fmix=null;
   const p=S.schedule.posts.find(x=>x.id==id);if(!p)return;
   const [l,cl]=status(p);const done=p.status=='published';const st=statsOf(p);
   /* Sons proposés : du plus doux au plus rythmé, sans les sons bloqués, en signalant ceux déjà pris ailleurs. */
@@ -712,7 +713,7 @@ function openPost(id){
   const at=String(p.publish_at).replace(' ','T');const poll=p.poll||[];const dis=done?'disabled':'';const nq=openReqs(p).length;const tt=(p.networks||[]).includes('tiktok');
   const sc=done?scoreRows(score48(p)):'';const best=bestHours();
   $('#dtitle').textContent=isCar(p)?`Post, ${p.slides.length} images`:'Réel';$('#drawer').setAttribute('aria-label',`Fiche du ${kind(p)}`);const car=isCar(p);
-  $('#dbody').innerHTML=`<div class="dm">${amb(p)}${isCar(p)?carView(p):p.video_url&&S.mode=='github'?`<div class="thumb"><video src="${esc(p.video_url)}" data-full="${esc(p.video_url)}" ${posterUrl(p)?`poster="${esc(posterUrl(p))}"`:''} controls muted playsinline preload="metadata"></video></div>${done?'':`<div class="cover"><span>Couverture : image à <b id="fcovt">${((p.thumb_offset_ms??1000)/1000).toFixed(1).replace('.',',')} s</b></span><button class="btn" type="button" id="fcov">Prendre l'image affichée</button></div>`}`:thumb(p)}</div>
+  $('#dbody').innerHTML=`<div class="dm">${amb(p)}${isCar(p)?carView(p):p.video_url&&S.mode=='github'?`<div class="thumb"><video src="${esc(p.video_url)}" data-full="${esc(p.video_url)}" ${posterUrl(p)?`poster="${esc(posterUrl(p))}"`:''} controls muted playsinline preload="metadata"></video></div><button class="btn y" id="fmix" type="button">▶ Lire avec la musique</button>${done?'':`<div class="cover"><span>Couverture : image à <b id="fcovt">${((p.thumb_offset_ms??1000)/1000).toFixed(1).replace('.',',')} s</b></span><button class="btn" type="button" id="fcov">Prendre l'image affichée</button></div>`}`:thumb(p)}</div>
     <div class="di"><span class="pill ${cl}">${tick(p)}${l}</span><div class="when">${esc(dayTxt(parseAt(p.publish_at)))}</div><h3>${esc(title(p))}</h3>
       <div class="lk">${p.video_url?'<button class="btn" id="fbig" type="button">Voir en grand</button>':''}${p.permalink?`<a class="btn" href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir sur Instagram</a>`:''}${p.results?.tiktok?.status=='done'?'<a class="btn" href="https://www.tiktok.com/" target="_blank" rel="noopener">Finir le brouillon TikTok</a>':''}${p.results?.youtube?.id?`<a class="btn" href="https://studio.youtube.com/video/${esc(p.results.youtube.id)}/edit" target="_blank" rel="noopener">YouTube Studio</a>`:''}</div>
       ${st||p.results?`<div class="res">${st?`<div><b>${fmt(st.views)}</b> vues, ${fmt(st.saved)} enregistrements, ${fmt(st.shares)} partages${+st.reels_skip_rate?`, ${esc(Math.round(+st.reels_skip_rate))} % de skip`:''}</div>`:''}${Object.entries(p.results||{}).map(([n,r])=>`<div>${esc(NET_L[n]||n)} : ${r.status=='done'?(r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">en ligne</a>`:esc(r.note||'envoyé')):esc(r.error||'en attente')}</div>`).join('')}</div>`:''}</div>
@@ -748,14 +749,18 @@ function openPost(id){
   /* « Enregistrer » s'allume dès qu'un champ change. */
   const dirty=()=>{const b=$('#fsave');if(b){b.disabled=false;b.classList.add('dk')}};
   $('#dbody').oninput=$('#dbody').onchange=e=>{paintV();if(e.target.id!='freq')dirty()};
-  if($('#fbig'))$('#fbig').onclick=()=>{$$('#dbody video').forEach(v=>v.pause());const lb=document.createElement('div');lb.className='lb';lb.innerHTML=`<video src="${esc(p.video_url)}" data-full="${esc(p.video_url)}" controls autoplay playsinline></video><button class="x" aria-label="Fermer">×</button>`;const shut=()=>{lb.querySelector('video').pause();lb.parentNode&&lb.parentNode.removeChild(lb);removeEventListener('keydown',k,true)};const k=e=>{if(e.key=='Escape'){e.stopPropagation();shut()}};lb.onclick=e=>{if(e.target==lb||e.target.classList.contains('x'))shut()};addEventListener('keydown',k,true);document.body.append(lb)};
+  if($('#fbig'))$('#fbig').onclick=()=>{$$('#dbody video').forEach(v=>v.pause());const lb=document.createElement('div');lb.className='lb';lb.innerHTML=`<video src="${esc(p.video_url)}" data-full="${esc(p.video_url)}" controls autoplay playsinline></video><button class="x" aria-label="Fermer">×</button>`;{const w=lb.querySelector('video'),k=$('#fsound')?$('#fsound').value:p.sound;w.muted=!!k&&!+(p.video_volume??0);mixAttach(w,()=>({key:k,av:+(p.audio_volume??100),muted:false}));mixPrime()}const shut=()=>{lb.querySelector('video').pause();lb.parentNode&&lb.parentNode.removeChild(lb);removeEventListener('keydown',k,true)};const k=e=>{if(e.key=='Escape'){e.stopPropagation();shut()}};lb.onclick=e=>{if(e.target==lb||e.target.classList.contains('x'))shut()};addEventListener('keydown',k,true);document.body.append(lb)};
   {const v=$('#dbody .thumb video');let cov=null;
-    if(v){v.addEventListener('loadedmetadata',()=>{try{v.currentTime=(p.thumb_offset_ms??1000)/1000}catch{}},{once:true});
+    if(v){const key=()=>$('#fsound')?$('#fsound').value:p.sound,b=$('#fmix'),lab=()=>{b.textContent=!v.paused?'Pause':key()?'▶ Lire avec la musique':'▶ Lire avec le son'};
+      const vv=()=>key()?+(p.video_volume??0):100;S.fmix=()=>{lab();v.muted=vv()==0;mixSync(v)};
+      mixAttach(v,()=>({key:key(),av:+(p.audio_volume??100),muted:false}));
+      ['play','pause'].forEach(t=>v.addEventListener(t,()=>{lab();if(t=='play'){$$('#dbody audio').forEach(a=>a.pause());mixPrime()}}));
+      b.onclick=()=>{if(!v.paused){v.pause();return}mixPrime();v.muted=vv()==0;v.currentTime=0;v.play().catch(()=>{});if(key()&&!mixHas(key()))toast('Pas d\'extrait pour ce son : la vidéo joue sans musique')};setTimeout(()=>{if(b.isConnected)lab()},0);v.addEventListener('loadedmetadata',()=>{try{v.currentTime=(p.thumb_offset_ms??1000)/1000}catch{}},{once:true});
       if($('#fcov'))$('#fcov').onclick=()=>{cov=Math.round(v.currentTime*1000);$('#fcovt').textContent=(cov/1000).toFixed(1).replace('.',',')+' s';dirty();toast('Couverture choisie : enregistre pour la garder')}}
     S.cov=()=>cov}
   const ttcopy=async()=>{const t=$('#ftt').value.trim()||$('#fcap').value;try{await navigator.clipboard.writeText(t);toast('Légende TikTok copiée')}catch{toast('Copie impossible : sélectionne le texte à la main')}};
   if($('#fttcopy'))$('#fttcopy').onclick=ttcopy;if($('#fttbig'))$('#fttbig').onclick=ttcopy;if($('#fttpub'))$('#fttpub').onclick=()=>ttScreen(p,false);if($('#ttsi')&&p.sound)soundInfo($('#ttsi'),p.sound,'ttplay');
-  const paintSnd=()=>{const k=$('#fsound').value,id=audioId(k),a=$('#flisten');a.style.display=id?'':'none';if(id)a.href=audioUrl(id);soundInfo($('#fsinfo'),k)};
+  const paintSnd=()=>{if(S.fmix)S.fmix();const k=$('#fsound').value,id=audioId(k),a=$('#flisten');a.style.display=id?'':'none';if(id)a.href=audioUrl(id);soundInfo($('#fsinfo'),k)};
   if(!car){$('#fsound').innerHTML=soundOpts('all',p.sound);$('#fsound').onchange=paintSnd;paintSnd();paintV();
     $$('[data-mood]').forEach(b=>b.onclick=()=>{$$('[data-mood]').forEach(x=>x.setAttribute('aria-pressed',x==b));$('#fsound').innerHTML=soundOpts(b.dataset.mood,$('#fsound').value)})}
   /* Post à publier à la main avec une musique : les images sont chargées à l'ouverture de la rubrique, iOS n'ouvre le partage que juste après un toucher. */
@@ -789,7 +794,7 @@ function openPost(id){
 }
 function menu(on){$('#menu').classList.toggle('on',on);$('#scrim').classList.toggle('on',on||$('#drawer').classList.contains('on'));$$('[data-menu]').forEach(b=>b.setAttribute('aria-expanded',on))}
 $$('[data-menu]').forEach(b=>b.onclick=()=>menu(!$('#menu').classList.contains('on')));$$('#menu a').forEach(a=>a.addEventListener('click',()=>menu(false)));
-function close(){menu(false);$$('#dbody video,#dbody audio').forEach(v=>v.pause());if(!$('#rv')&&!$('#tts'))document.documentElement.style.overflow='';$('#drawer').classList.remove('on');$('#scrim').classList.remove('on');$('#drawer').setAttribute('aria-hidden','true')}
+function close(){menu(false);mixStop();$$('#dbody video,#dbody audio').forEach(v=>v.pause());if(!$('#rv')&&!$('#tts'))document.documentElement.style.overflow='';$('#drawer').classList.remove('on');$('#scrim').classList.remove('on');$('#drawer').setAttribute('aria-hidden','true')}
 /* Tirer un volet vers le bas pour le fermer. */
 function dragShut(el,grip,fn){let y=null,d=0;
   grip.addEventListener('touchstart',e=>{y=e.touches[0].clientY;d=0;el.style.transition='none'},{passive:true});
@@ -986,16 +991,44 @@ function redoSheet(host,p,done,shut){
 }
 function burst(el){const h=el.querySelector('.brst');if(!h)return;h.classList.remove('go');void h.getBoundingClientRect();h.classList.add('go')}
 const rvQueue=()=>S.schedule.posts.filter(p=>!p.approved&&!p.rejected&&p.status!='published'&&!openReqs(p).length&&(p.video_url||isCar(p))&&parseAt(p.publish_at)>new Date(Date.now()-36e5*24)).sort((a,b)=>a.publish_at<b.publish_at?-1:1);
-async function rvPreview(p){
-  const s=S.sounds[p.sound];const path=s?.checked?.preview;if(!path)return null;
-  if(RV.cache[path]!==undefined)return RV.cache[path];
-  RV.cache[path]=null;
-  try{const r=await GH.api('contents/'+path,{headers:{Accept:'application/vnd.github.raw+json'}});if(r.ok)RV.cache[path]=URL.createObjectURL(await r.blob())}catch{}
-  return RV.cache[path];
+/* La musique du réel jouée en même temps que la vidéo, au volume prévu pour la publication.
+   Web Audio et pas <audio> : sur iPhone, le volume d'un <audio> ne se règle pas (une musique à 2 % sortirait à fond). */
+const Mix={ctx:null,raw:{},dec:new Map(),src:null,v:null,n:0};
+/* À appeler pendant un toucher : c'est ce qui autorise le son sur iPhone. */
+function mixPrime(){
+  try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+    if(!Mix.ctx){Mix.ctx=new A();const s=Mix.ctx.createBufferSource();s.buffer=Mix.ctx.createBuffer(1,1,22050);s.connect(Mix.ctx.destination);s.start(0)}
+    if(Mix.ctx.state!='running')Mix.ctx.resume().then(()=>{if(Mix.v)mixSync(Mix.v)}).catch(()=>{})}catch{}
 }
+const mixHas=key=>!!S.sounds[key]?.checked?.preview;
+function mixRaw(key){
+  const path=S.sounds[key]?.checked?.preview;if(!path)return Promise.resolve(null);
+  return Mix.raw[path]=Mix.raw[path]||GH.api('contents/'+path,{headers:{Accept:'application/vnd.github.raw+json'}}).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).catch(()=>{Mix.raw[path]=null;return null});
+}
+async function mixBuf(key){
+  if(Mix.dec.has(key))return Mix.dec.get(key);
+  const raw=await mixRaw(key);if(!raw||!Mix.ctx)return null;
+  try{const b=await Mix.ctx.decodeAudioData(raw.slice(0));if(Mix.dec.size>2)Mix.dec.clear();Mix.dec.set(key,b);return b}catch{return null}
+}
+function mixStop(){Mix.n++;if(Mix.src){try{Mix.src.stop()}catch{}Mix.src.disconnect();Mix.src=null}}
+/* get() donne {key,av,muted} : le son choisi, son volume (0 à 100), coupé ou non. */
+function mixAttach(v,get){
+  v._mix=get;const go=()=>mixSync(v),off=()=>{if(Mix.v===v)mixStop()};
+  v.addEventListener('playing',go);v.addEventListener('seeked',go);
+  ['pause','waiting','seeking','ended','emptied'].forEach(t=>v.addEventListener(t,off));
+  v.addEventListener('timeupdate',()=>{if(Mix.v!==v||!Mix.src||v.paused)return;const d=Mix.src.buffer.duration,e=Math.abs((Mix.off+Mix.ctx.currentTime-Mix.t0)%d-v.currentTime%d);if(Math.min(e,d-e)>.2)go()});
+}
+async function mixSync(v){
+  const g=v._mix&&v._mix();if(Mix.v&&Mix.v!==v&&v.paused)return;mixStop();
+  if(!g||!g.key||g.muted||v.paused||v.ended||!Mix.ctx)return;
+  Mix.v=v;const n=Mix.n,b=await mixBuf(g.key);
+  if(!b||n!==Mix.n||v.paused||v.seeking||Mix.ctx.state!='running')return;
+  const s=Mix.ctx.createBufferSource(),k=Mix.ctx.createGain();s.buffer=b;s.loop=true;k.gain.value=Math.min(1,g.av/100);s.connect(k).connect(Mix.ctx.destination);
+  Mix.off=v.currentTime%b.duration;Mix.t0=Mix.ctx.currentTime;s.start(0,Mix.off);Mix.src=s;Mix.gain=k;
+}
+const mixVol=av=>{if(Mix.src)Mix.gain.gain.value=Math.min(1,av/100)};
 function rvSave(msg,change){RV.chain=(RV.chain||Promise.resolve()).then(()=>commit(msg,change)).catch(()=>{});return RV.chain}
-/* Écoute de la musique dans la revue : coupée pour le moment (Méric, 22/12). Passer à true pour la remettre (aperçu + curseur Musique). */
-const RV_MUSIC=false;
 const IC={
  hrt:'<svg viewBox="0 0 24 24"><path d="M12 20.3S3.2 15 3.2 8.9A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.8 2.3c0 6.1-8.8 11.4-8.8 11.4z"/></svg>',
  no:'<svg class="st" viewBox="0 0 24 24"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg>',
@@ -1020,9 +1053,12 @@ function rvInfo(){
   sh.innerHTML=`<button class="shut" type="button" aria-label="Fermer les infos"></button><div class="sheet inf"><div class="when">${esc(when(parseAt(p.publish_at)))}</div><h3>${esc(title(p))}</h3><div class="cp">${esc(String(p.caption||'').split('\n').slice(1).join('\n').trim())}</div>
     <div class="s">${(p.networks||['instagram']).map(n=>esc(NET_L[n]||n)).join(', ')}</div>
     <div class="s">${isCar(p)?`Carrousel de ${p.slides.length} images`:p.sound?`♪ ${esc(snd?.title||p.sound)}${snd?.blocked?` <span class="ko">(bloqué : ${esc(snd.blocked)})</span>`:''}`:'Son de la vidéo'}</div>
-    ${p.sound&&!isCar(p)?`<div class="s">${c&&c.method=='ina'?`Son vérifié : ${Math.round((c.music||0)*100)} % musique. `:c?'Son : contrôle approximatif. ':''}Volume ${esc(p.audio_volume??100)}</div>`:''}${p.first_comment?`<div class="s">Premier commentaire : ${esc(p.first_comment)}</div>`:''}
+    ${p.sound&&!isCar(p)?`<div class="s">${c&&c.method=='ina'?`Son vérifié : ${Math.round((c.music||0)*100)} % musique. `:c?'Son : contrôle approximatif. ':''}Volume prévu <b id="rvvo">${esc(p.audio_volume??100)}</b> sur 100</div>${mixHas(p.sound)?`<label class="vol"><span>Volume de la musique</span><input type="range" id="rvvr" min="0" max="100" value="${Math.round(100*Math.sqrt((p.audio_volume??100)/100))}"></label>`:'<div class="s">Pas d\'extrait pour ce son : il ne s\'entend pas ici.</div>'}`:''}${p.first_comment?`<div class="s">Premier commentaire : ${esc(p.first_comment)}</div>`:''}
     <button class="btn" type="button">Fermer</button></div>`;
   RV.el.append(sh);sh.querySelectorAll('button').forEach(b=>b.onclick=()=>sh.remove());
+  /* Curseur plus fin dans les bas (2 = très discret). Enregistré dans le réel, utilisé à la publication. */
+  const vr=$('#rvvr');if(vr){vr.oninput=()=>{p.audio_volume=Math.max(1,Math.round(100*Math.pow(vr.value/100,2)));$('#rvvo').textContent=p.audio_volume;mixVol(p.audio_volume)};
+    vr.onchange=()=>{const id=p.id,val=p.audio_volume;rvSave(`Volume musique ${id}`,patchPost(id,{audio_volume:val}));toast('Volume musique '+val+' enregistré')}}
 }
 function rvBig(on){const i=RV.idx;RV.el.classList.toggle('big',on);RV.f.scrollTop=i*RV.f.clientHeight;if(on&&!RV.told){RV.told=1;toast('Touche la vidéo pour revoir les boutons')}}
 /* Décision du réel affiché : celle prise ici, sinon celle déjà enregistrée. */
@@ -1048,21 +1084,19 @@ function openReview(list,start){
       <div class="ui"><div class="who" id="rvw"></div>
         <div class="rail" id="rvb"><button id="rvok" type="button">${IC.hrt}<span></span></button><button id="rvredo" type="button">${IC.redo}<span>Refaire</span></button><button id="rvno" type="button">${IC.no}<span></span></button><button id="rvin" type="button">${IC.inf}<span>Infos</span></button></div></div>
       <div class="top"><button class="ib" id="rvx" aria-label="Fermer">${IC.x}</button><span class="n" id="rvn"></span><button class="ib dk" id="rvp" aria-label="Réel précédent">${IC.up}</button><button class="ib dk" id="rvnx" aria-label="Réel suivant">${IC.down}</button><button class="ib" id="rvm" aria-label="Son"></button><button class="ib" id="rvbg" aria-label="Voir sans les boutons">${IC.eye}</button></div></div>
-    <div class="ctl" id="rvc"><button class="ib" id="rvpl" type="button" aria-label="Lecture / pause">${IC.pause}</button><input type="range" id="rvsk" min="0" max="1000" value="0" aria-label="Position dans la vidéo"><output id="rvtm">0:00</output><span class="cn" id="rvcn"></span></div>
-    <div class="vol" id="rvv" style="${RV_MUSIC?'':'display:none'}"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z"/></svg><span>Musique</span><input type="range" id="rvvr" min="0" max="100" step="1" aria-label="Volume de la musique"><output id="rvvo"></output></div>
-    <audio id="rva" preload="auto" loop></audio>`;
+    <div class="ctl" id="rvc"><button class="ib" id="rvpl" type="button" aria-label="Lecture / pause">${IC.pause}</button><input type="range" id="rvsk" min="0" max="1000" value="0" aria-label="Position dans la vidéo"><output id="rvtm">0:00</output><span class="cn" id="rvcn"></span></div>`;
   document.body.append(el);document.documentElement.style.overflow='hidden';
-  RV.el=el;RV.f=$('#rvf');RV.a=$('#rva');
+  RV.el=el;RV.f=$('#rvf');
   /* Débloque la lecture avec son sur iOS : ce clic est le geste de l'utilisateur. */
-  try{RV.a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';RV.a.play().catch(()=>{})}catch{}
+  mixPrime();$$('#rvf .sl video').forEach(v=>{const p=RV.q[+v.closest('.sl').dataset.i];mixAttach(v,()=>({key:p.sound,av:+(p.audio_volume??100),muted:RV.muted||!RV.el||v!==rvVid(RV.idx)}))});
   $('#rvx').onclick=closeReview;$('#rvend').onclick=()=>{const f=Object.values(RV.dec).includes('ok');closeReview();if(f){if(location.hash!='#accueil')location.hash='accueil';setTimeout(()=>$('#film')?.scrollIntoView({behavior:'smooth',block:'center'}),60)}};
   $('#rvp').onclick=()=>rvGo(-1);$('#rvnx').onclick=()=>rvGo(1);
   $('#rvin').onclick=rvInfo;$('#rvbg').onclick=()=>rvBig(true);
   RV.f.addEventListener('scroll',e=>{if(e.target.classList?.contains('car'))rvCar(e.target)},true);
-  $('#rvm').onclick=()=>{const m=$('#rvm');if(m.classList.contains('need')){m.classList.remove('need');const v=vid();if(v){v.muted=false;v.play().catch(()=>{})}return}RV.muted=!RV.muted;store.set('ms.rvmute',RV.muted?'1':'0');rvSound()};
+  $('#rvm').onclick=()=>{const m=$('#rvm');if(m.classList.contains('need')){m.classList.remove('need');mixPrime();rvSound();return}mixPrime();RV.muted=!RV.muted;store.set('ms.rvmute',RV.muted?'1':'0');rvSound()};
   $('#rvok').onclick=()=>rvState()=='ok'?rvUndo():rvValidate();$('#rvno').onclick=rvReject;$('#rvredo').onclick=rvRedo;
   const vid=()=>RV.idx<RV.q.length?rvVid(RV.idx):null;
-  RV.toggle=()=>{const v=vid();if(!v)return;const pp=v.parentNode.querySelector('.pp');pp.classList.remove('fl');void pp.offsetWidth;pp.classList.add('fl');if(v.paused){v.play().catch(()=>{});rvSound()}else{v.pause();RV.a.pause()}};
+  RV.toggle=()=>{const v=vid();if(!v)return;const pp=v.parentNode.querySelector('.pp');pp.classList.remove('fl');void pp.offsetWidth;pp.classList.add('fl');if(v.paused){mixPrime();v.play().catch(()=>{});rvSound()}else v.pause()};
   RV.f.addEventListener('click',e=>{if(e.target.closest('button,input,.sheet'))return;if(!e.target.closest('.sl')||e.target.closest('.done'))return;
     /* Un toucher : pause (ou sortie de la vue agrandie). Deux touchers : valider, comme un j'aime. */
     if(RV.tp){clearTimeout(RV.tp);RV.tp=0;if(rvState()!='ok')rvValidate(true);return}
@@ -1075,20 +1109,15 @@ function openReview(list,start){
     if(!RV.seeking&&v.duration){$('#rvsk').value=Math.round(v.currentTime/v.duration*1000)}
     $('#rvtm').textContent=rvT(v.currentTime)+' / '+rvT(v.duration)};
   ['timeupdate','play','pause','loadedmetadata','seeked'].forEach(t=>RV.f.addEventListener(t,e=>{if(e.target!==vid())return;
-    if(t=='timeupdate'){if(e.target.currentTime<(RV.lt||0)-0.5&&RV.a.getAttribute('src'))RV.a.currentTime=0;RV.lt=e.target.currentTime}
     upd()},true));
   /* Quand l'image courante est bien lancée, on prépare la suivante. */
   const warm=e=>{const v=e.target;if(v.tagName!='VIDEO'||v!==vid())return;const b=v.buffered;if(v.readyState>=3&&b.length&&b.end(b.length-1)-v.currentTime>=5){const nx=rvVid(RV.idx+1);if(nx&&nx.getAttribute('src')&&nx.preload!='auto')nx.preload='auto'}};
   ['progress','canplaythrough'].forEach(t=>RV.f.addEventListener(t,warm,true));
   const sk=$('#rvsk');
-  sk.oninput=()=>{const v=vid();if(!v||!v.duration)return;RV.seeking=true;v.currentTime=sk.value/1000*v.duration;RV.lt=v.currentTime;
-    if(RV.a.duration)RV.a.currentTime=v.currentTime%RV.a.duration;$('#rvtm').textContent=rvT(v.currentTime)+' / '+rvT(v.duration)};
+  sk.oninput=()=>{const v=vid();if(!v||!v.duration)return;RV.seeking=true;v.currentTime=sk.value/1000*v.duration;
+    $('#rvtm').textContent=rvT(v.currentTime)+' / '+rvT(v.duration)};
   sk.onchange=()=>{RV.seeking=false;upd()};
   RV.upd=upd;
-  /* Curseur de volume : échelle 0-100 de l'API Instagram, plus fine dans les bas (2 = très discret). Enregistré dans le réel, utilisé au rendu. */
-  const vr=$('#rvvr');
-  vr.oninput=()=>{const p=RV.q[RV.idx];if(!p)return;p.audio_volume=Math.round(100*Math.pow(vr.value/100,2));$('#rvvo').textContent=p.audio_volume;RV.a.volume=p.audio_volume/100};
-  vr.onchange=()=>{const p=RV.q[RV.idx];if(!p)return;const id=p.id,val=p.audio_volume;rvSave(`Volume musique ${id}`,patchPost(id,{audio_volume:val}));toast('Volume musique '+val+' enregistré')};
   RV.io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting&&en.intersectionRatio>=.6)rvActive(+en.target.dataset.i)})},{root:RV.f,threshold:[.6]});
   $$('#rvf .sl').forEach(x=>RV.io.observe(x));
   RV.key=e=>{if(e.target.closest?.('textarea'))return;if(e.key=='Escape')closeReview();else if(e.key=='ArrowDown'||e.key=='ArrowRight')rvGo(1);else if(e.key=='ArrowUp'||e.key=='ArrowLeft')rvGo(-1);else if(e.key=='Enter')rvValidate()};
@@ -1096,7 +1125,7 @@ function openReview(list,start){
   rvActive(0);
 }
 function closeReview(){
-  if(!RV.el)return;removeEventListener('keydown',RV.key);RV.io.disconnect();RV.a.pause();RV.a.removeAttribute('src');
+  if(!RV.el)return;removeEventListener('keydown',RV.key);RV.io.disconnect();mixStop();
   $$('#rvf video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});RV.el.remove();RV.el=null;if(RV.stale){RV.stale=false;(RV.chain||Promise.resolve()).then(checkUpdate)}document.documentElement.style.overflow='';
   render();
 }
@@ -1110,8 +1139,7 @@ function rvActive(i){
   $$('#rvseg span').forEach((x,k)=>x.classList.toggle('cur',k==i));
   $('#rvi')?.remove();rvCount();RV.el.classList.toggle('hz',i<n&&isCar(RV.q[i]));RV.el.classList.toggle('end',i>=n);if(i<n&&isCar(RV.q[i]))rvCar(RV.f.querySelector(`.sl[data-i="${i}"] .car`));if(i>=n&&RV.el.classList.contains('big'))rvBig(false);$('#rvm').classList.remove('need');
   ['#rvm','#rvbg'].forEach(k=>$(k).style.visibility=i<n?'':'hidden');if(i<n&&isCar(RV.q[i]))$('#rvm').style.visibility='hidden';
-  $('#rvb').style.visibility=$('#rvv').style.visibility=$('#rvc').style.visibility=i<n?'visible':'hidden';
-  if(i<n){const a=+(RV.q[i].audio_volume??100);$('#rvvr').value=Math.round(100*Math.sqrt(a/100));$('#rvvo').textContent=a}
+  $('#rvb').style.visibility=$('#rvc').style.visibility=i<n?'visible':'hidden';
   if(i>=n){const c={ok:0,no:0,redo:0};Object.values(RV.dec).forEach(x=>c[x]++);rvDone(c,n-done)}
   $$('#rvf .sl video').forEach(v=>{const j=+v.closest('.sl').dataset.i;
     if(Math.abs(j-i)<=1){if(!v.getAttribute('src')){v.src=v.dataset.src;v.preload=j==i?'auto':'metadata';v.load()}else if(j==i)v.preload='auto'}
@@ -1122,19 +1150,18 @@ function rvActive(i){
     /* iPhone en mode économie d'énergie : la lecture automatique est refusée, on montre le bouton lecture. */
     v.play().catch(e=>{if(e.name=='NotAllowedError'&&RV.idx===i&&RV.el){v.dataset.na=1;vMsg(v);RV.upd&&RV.upd()}});
     setTimeout(()=>{if(RV.idx===i&&RV.el&&v.readyState<2&&!v.dataset.na&&!v.dataset.res&&!v.parentNode.querySelector('.vm'))vMsg(v,'Chargement…')},1200)}
-  RV.a.pause();RV.a.removeAttribute('src');RV.a.load();
-  if(RV_MUSIC&&i<n){const p=RV.q[i];rvPreview(p).then(url=>{if(RV.idx!==i||!RV.el)return;if(url){RV.a.src=url;RV.a.currentTime=0}rvSound()});
-    const nx=RV.q[i+1];if(nx)rvPreview(nx)}
-  RV.lt=0;rvSound();setTimeout(()=>RV.upd&&RV.upd(),300);
+  if(RV.q[i+1]?.sound)mixRaw(RV.q[i+1].sound);
+  rvSound();setTimeout(()=>RV.upd&&RV.upd(),300);
 }
 /* Réglage du son du réel affiché : la vidéo (si elle a de la voix) et l'aperçu de la musique, jamais deux fois la même chose. */
 function rvSound(){
   const i=RV.idx,p=RV.q[i];const m=$('#rvm');if(!m)return;m.innerHTML=RV.muted?IC.mute:IC.snd;if(!p)return;
-  const v=rvVid(i);const vv=+(p.video_volume??0)/100,av=+(p.audio_volume??100)/100;
+  const v=rvVid(i);const vv=p.sound?+(p.video_volume??0)/100:1;
   if(v){v.volume=Math.min(1,vv);v.muted=RV.muted||vv==0;
     if(!v.muted){const pr=v.play();if(pr)pr.then(()=>m.classList.remove('need')).catch(()=>{if(RV.idx!==i||!RV.el)return;v.muted=true;v.play().catch(()=>{});m.classList.add('need')})}}
-  RV.a.volume=Math.min(1,av);
-  if(!RV_MUSIC||RV.muted||!RV.a.getAttribute('src'))RV.a.pause();else RV.a.play().catch(()=>{});
+  if(v&&!v.paused)mixSync(v);else if(RV.muted)mixStop();
+  /* Son refusé tant qu'on n'a pas touché l'écran : le bouton son passe en rouge. */
+  if(p.sound&&!RV.muted)setTimeout(()=>{if(RV.idx===i&&RV.el&&Mix.ctx&&Mix.ctx.state!='running')m.classList.add('need')},600);
 }
 function rvDone(c,left){
   $('#rvdt').textContent=left?'Fin de la liste':'Tu es à jour';$('#rvds').innerHTML=RV.q.filter(p=>RV.dec[p.id]).map((p,i)=>`<div class="${RV.dec[p.id]}" style="--i:${i}">${thumb(p)}</div>`).join('');$('#rvend').textContent='Fermer';
@@ -1157,7 +1184,7 @@ function rvReject(){
   decide(p.id,'no');rvMark(i,'no','Refusé');rvNext();
 }
 function rvRedo(){
-  const i=RV.idx,p=RV.q[i];if(!p||RV.busy||$('#rvs'))return;RV.busy=true;const v=rvVid(i);v&&v.pause();RV.a.pause();
+  const i=RV.idx,p=RV.q[i];if(!p||RV.busy||$('#rvs'))return;RV.busy=true;const v=rvVid(i);v&&v.pause();
   RV.f.style.overflowY='hidden';
   redoSheet(RV.el,p,()=>{rvMark(i,'redo','À refaire');rvNext()},()=>{RV.busy=false;RV.f.style.overflowY='scroll';if(RV.idx===i){v&&v.play().catch(()=>{});rvSound()}});
 }
@@ -1173,7 +1200,7 @@ function soundInfo(el,key,pid='fplay'){
   el.innerHTML=h;
   if($('#'+pid))$('#'+pid).onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Chargement…';
     try{const r=await GH.api('contents/'+c.preview,{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)throw new Error('GitHub '+r.status);
-      sndUrl=URL.createObjectURL(await r.blob());b.outerHTML=`<audio controls autoplay src="${sndUrl}"></audio>`}
+      sndUrl=URL.createObjectURL(await r.blob());$$('#dbody video').forEach(v=>v.pause());b.outerHTML=`<audio controls autoplay src="${sndUrl}"></audio>`}
     catch(err){b.disabled=false;b.textContent='▶ Écouter l\'aperçu (30 s)';toast('Aperçu indisponible : '+err.message)}}
 }
 async function findSounds(btn){
