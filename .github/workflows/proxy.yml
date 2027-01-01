@@ -1,6 +1,6 @@
 name: Médias légers
 # Pour chaque nouvelle vidéo déposée dans media/, fabrique l'image d'attente (media/posters)
-# et la version légère de la revue (media/rv). Les fichiers publiés ne sont pas touchés.
+# et la version de secours du studio (media/rv), lue seulement si la connexion ne suit pas. Les fichiers publiés ne sont pas touchés.
 on:
   push:
     branches: [main]
